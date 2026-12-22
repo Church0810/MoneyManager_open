@@ -1,0 +1,32 @@
+<section class="forecast-card" id="spending-forecast" aria-labelledby="forecast-title">
+    <h2 class="section-title" id="forecast-title">下月支出预测 · {{ spending_forecast.target_month|date:'Y年n月' }}</h2>
+    <p>{{ spending_forecast.scope }}</p>
+    {% if spending_forecast.sufficient %}
+        <dl class="forecast-metrics">
+            <div><dt>下月预测支出</dt><dd>{{ spending_forecast.forecast|floatformat:2 }} 元</dd></div>
+            <div><dt>区间</dt><dd>{{ spending_forecast.low|floatformat:2 }} 至 {{ spending_forecast.high|floatformat:2 }} 元</dd></div>
+            <div><dt>预算建议</dt><dd>{{ spending_forecast.budget|floatformat:2 }} 元</dd></div>
+        </dl>
+        <p>区间为历史最低至最高月支出，供预算参考。</p>
+    {% else %}
+        <p><strong>历史数据不足</strong>。尚未覆盖三个完整自然月，暂不提供预测与预算建议。</p>
+    {% endif %}
+    <h3>依据月份</h3>
+    <ul>
+        {% for row in spending_forecast.months %}
+            <li>{{ row.month|date:'Y年n月' }}{% if spending_forecast.sufficient %}：{{ row.amount|floatformat:2 }} 元{% endif %}</li>
+        {% endfor %}
+    </ul>
+    <div class="forecast-actions">
+        <a href="{% url 'ai_assistant:review' %}">查看月度复盘及关联账单</a>
+        <form method="post" action="#spending-forecast">
+            {% csrf_token %}
+            <button class="btn btn-outline-primary" type="submit" name="forecast_action" value="explain">生成解读</button>
+        </form>
+    </div>
+    {% if forecast_interpretation.unavailable %}
+        <p role="status">暂时无法生成解读，仍可查看统计和账单。</p>
+    {% elif forecast_interpretation.explanation %}
+        <p role="status">{{ forecast_interpretation.explanation }}</p>
+    {% endif %}
+</section>

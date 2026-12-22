@@ -1,0 +1,266 @@
+{
+  "synthetic_only": true,
+  "limitation": "仅证明本地合成票据固定集，不代表真实票据准确率。",
+  "cases": [
+    {
+      "id": 1,
+      "image": "receipt_01.png",
+      "sha256": "8c772fb27036cc099958ee4eac35ff3d006fd6f66000a999f6428bf6fd43a4ee",
+      "synthetic": true,
+      "expected": {
+        "amount": "38.50",
+        "merchant": "合成午餐店",
+        "date": "2026-01-02",
+        "bill_type": "expense",
+        "category_code": "food"
+      }
+    },
+    {
+      "id": 2,
+      "image": "receipt_02.jpg",
+      "sha256": "28774f1e9513f42d6ade7ab6d5f336fca11080652fbe2fdff163d5058e529c89",
+      "synthetic": true,
+      "expected": {
+        "amount": "15.00",
+        "merchant": "合成奶茶店",
+        "date": "2026-02-03",
+        "bill_type": "expense",
+        "category_code": "food"
+      }
+    },
+    {
+      "id": 3,
+      "image": "receipt_03.png",
+      "sha256": "4f6c4d9467ff58bd307884176993bb1617543f42cb21cc4231808c5d7d6cbe20",
+      "synthetic": true,
+      "expected": {
+        "amount": "156.50",
+        "merchant": "合成超市",
+        "date": "2026-03-04",
+        "bill_type": "expense",
+        "category_code": "shopping"
+      }
+    },
+    {
+      "id": 4,
+      "image": "receipt_04.jpg",
+      "sha256": "cf97a9662bb4724a1d7cab7ed73062154e37b7bb8baa94dd841ff151b6504939",
+      "synthetic": true,
+      "expected": {
+        "amount": "26.00",
+        "merchant": "合成出租车公司",
+        "date": "2026-04-05",
+        "bill_type": "expense",
+        "category_code": "transport"
+      }
+    },
+    {
+      "id": 5,
+      "image": "receipt_05.png",
+      "sha256": "578c133038f9d4253d2c1bf7e4dd79a9dfa050b732b18fbe4b10d38e4c53e732",
+      "synthetic": true,
+      "expected": {
+        "amount": "6.00",
+        "merchant": "合成地铁公司",
+        "date": "2026-05-06",
+        "bill_type": "expense",
+        "category_code": "transport"
+      }
+    },
+    {
+      "id": 6,
+      "image": "receipt_06.jpg",
+      "sha256": "c6454156d9e13add10ce6102d7d915ead1958cf5da0a057d023062b96f9fa586",
+      "synthetic": true,
+      "expected": {
+        "amount": "50.00",
+        "merchant": "合成电力公司",
+        "date": "2026-06-07",
+        "bill_type": "expense",
+        "category_code": "utilities"
+      }
+    },
+    {
+      "id": 7,
+      "image": "receipt_07.png",
+      "sha256": "2333b9e0dfd61845969feb38e899b5539c26bdfbac594b5e18d77bd3e0b14c98",
+      "synthetic": true,
+      "expected": {
+        "amount": "79.90",
+        "merchant": "合成通信公司",
+        "date": "2026-07-08",
+        "bill_type": "expense",
+        "category_code": "utilities"
+      }
+    },
+    {
+      "id": 8,
+      "image": "receipt_08.jpg",
+      "sha256": "c2db403b3c8f6e0aaec3e8310b5f041be5eb3d9a5495655116937d0e4acbe526",
+      "synthetic": true,
+      "expected": {
+        "amount": "45.00",
+        "merchant": "合成影院",
+        "date": "2026-08-09",
+        "bill_type": "expense",
+        "category_code": "entertainment"
+      }
+    },
+    {
+      "id": 9,
+      "image": "receipt_09.png",
+      "sha256": "7b7ef8b473c751899f42217ccb93e7f84cb55f73778b4472b9bdbdb261e18e99",
+      "synthetic": true,
+      "expected": {
+        "amount": "108.20",
+        "merchant": "合成诊所",
+        "date": "2026-09-10",
+        "bill_type": "expense",
+        "category_code": "medical"
+      }
+    },
+    {
+      "id": 10,
+      "image": "receipt_10.jpg",
+      "sha256": "426562441715d22b7a799e574de76b884ac4c0195a273823d4b7aa9ccd736524",
+      "synthetic": true,
+      "expected": {
+        "amount": "320.00",
+        "merchant": "合成教育中心",
+        "date": "2026-10-11",
+        "bill_type": "expense",
+        "category_code": "education"
+      }
+    },
+    {
+      "id": 11,
+      "image": "receipt_11.png",
+      "sha256": "fc81a8fa01f69bc9127049cf48fecc1f50652f264849d898ee32cbe2b132c01d",
+      "synthetic": true,
+      "expected": {
+        "amount": "288.00",
+        "merchant": "合成旅店",
+        "date": "2026-01-12",
+        "bill_type": "expense",
+        "category_code": "hotel_travel"
+      }
+    },
+    {
+      "id": 12,
+      "image": "receipt_12.jpg",
+      "sha256": "95f70148f0f59d2a52f68dbc9e233f4a09908620b6d6929a1d05f6a01fb31a3d",
+      "synthetic": true,
+      "expected": {
+        "amount": "23.80",
+        "merchant": "合成水果店",
+        "date": "2026-02-13",
+        "bill_type": "expense",
+        "category_code": "food"
+      }
+    },
+    {
+      "id": 13,
+      "image": "receipt_13.png",
+      "sha256": "f29b09c1b0b21ff77b01bfedd4d3f5f005879371b10e8903f3418ac74c30f602",
+      "synthetic": true,
+      "expected": {
+        "amount": "199.00",
+        "merchant": "合成服装店",
+        "date": "2026-03-14",
+        "bill_type": "expense",
+        "category_code": "shopping"
+      }
+    },
+    {
+      "id": 14,
+      "image": "receipt_14.jpg",
+      "sha256": "38a449ff9f8246dfd56c2205237d3d6c37cd3c243754999ba6dbd3747ce8bbe2",
+      "synthetic": true,
+      "expected": {
+        "amount": "18.00",
+        "merchant": "合成咖啡店",
+        "date": "2026-04-15",
+        "bill_type": "expense",
+        "category_code": "food"
+      }
+    },
+    {
+      "id": 15,
+      "image": "receipt_15.png",
+      "sha256": "6b7a25aa7de65bf4a75db00c68778cf42659e859e1d2131b62ac3c2591566179",
+      "synthetic": true,
+      "expected": {
+        "amount": "5000.00",
+        "merchant": "合成雇主甲",
+        "date": "2026-05-16",
+        "bill_type": "income",
+        "category_code": "salary"
+      }
+    },
+    {
+      "id": 16,
+      "image": "receipt_16.jpg",
+      "sha256": "e34b755d2ca8eb6f0d579d8e5454ef6e6179e491fec0fa15193e351eb1d9a371",
+      "synthetic": true,
+      "expected": {
+        "amount": "800.00",
+        "merchant": "合成雇主乙",
+        "date": "2026-06-17",
+        "bill_type": "income",
+        "category_code": "bonus"
+      }
+    },
+    {
+      "id": 17,
+      "image": "receipt_17.png",
+      "sha256": "10e4506a815b1d283a1a97354b4a6aa2bf6eeca5e1d99d846d371cf34a893b76",
+      "synthetic": true,
+      "expected": {
+        "amount": "52.00",
+        "merchant": "合成退货商店",
+        "date": "2026-07-18",
+        "bill_type": "income",
+        "category_code": "refund"
+      }
+    },
+    {
+      "id": 18,
+      "image": "receipt_18.jpg",
+      "sha256": "2c5345363642e8192f2fafa5d0c30b6a5f0130fb0a70d354bc626cfca31701f9",
+      "synthetic": true,
+      "expected": {
+        "amount": "88.00",
+        "merchant": "合成红包发送方",
+        "date": "2026-08-19",
+        "bill_type": "income",
+        "category_code": "red_packet"
+      }
+    },
+    {
+      "id": 19,
+      "image": "receipt_19.png",
+      "sha256": "692e7d040f01a9a9a837057aad2534ee2b021ec8f88acf4b03efce668737b955",
+      "synthetic": true,
+      "expected": {
+        "amount": "1500.00",
+        "merchant": "合成信用卡银行",
+        "date": "2026-09-20",
+        "bill_type": "neutral",
+        "category_code": "credit_card_repayment"
+      }
+    },
+    {
+      "id": 20,
+      "image": "receipt_20.jpg",
+      "sha256": "65c5dc374ddb3e1701d9a9742e3cabcbf4c2a0e605e899087e71b7fc6e39c36a",
+      "synthetic": true,
+      "expected": {
+        "amount": "600.00",
+        "merchant": "合成本人账户",
+        "date": "2026-10-21",
+        "bill_type": "neutral",
+        "category_code": "internal_transfer"
+      }
+    }
+  ]
+}

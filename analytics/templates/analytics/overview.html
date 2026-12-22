@@ -1,0 +1,1270 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load i18n %}
+{% load math_extras %}
+{% load custom_filters %}
+
+{% block extra_css %}
+<style>
+    /* 布局优化 */
+    .overview-container {
+        padding: 0;
+        margin: 0;
+        width: 100%;
+        overflow-x: hidden;
+        animation: fadeIn 0.6s ease-in-out;
+    }
+
+    /* 解决 Bootstrap row 负边距导致的横向滚动条 */
+    .row {
+        margin-left: -10px;
+        margin-right: -10px;
+        width: calc(100% + 20px);
+    }
+    .col-md-3, .col-md-6, .col-md-4, .col-md-8, .col-md-2 {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    /* 统计卡片美化 */
+    .stat-card {
+        background: var(--card-bg);
+        border-radius: var(--border-radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow);
+        transition: var(--transition);
+        height: 100%;
+        border-left: 5px solid var(--primary-blue);
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    /* 科技感边框效果 */
+    .stat-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, transparent 50%, rgba(67, 24, 255, 0.1) 50%);
+        pointer-events: none;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(67, 24, 255, 0.15);
+        border-color: rgba(67, 24, 255, 0.3);
+    }
+    
+    .stat-card.income {
+        border-left-color: var(--success);
+    }
+    
+    .stat-card.expense {
+        border-left-color: var(--danger);
+    }
+    
+    .stat-card.balance {
+        border-left-color: var(--primary-blue);
+    }
+    
+    .stat-card.savings {
+        border-left-color: var(--warning);
+    }
+    
+    .stat-icon {
+        width: 3rem;
+        height: 3rem;
+        border-radius: var(--border-radius-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-bottom: 1rem;
+    }
+    
+    .stat-icon.income {
+        background-color: rgba(5, 205, 153, 0.1);
+        color: var(--success);
+    }
+    
+    .stat-icon.expense {
+        background-color: rgba(238, 93, 80, 0.1);
+        color: var(--danger);
+    }
+    
+    .stat-icon.balance {
+        background-color: rgba(67, 24, 255, 0.1);
+        color: var(--primary-blue);
+    }
+    
+    .stat-icon.savings {
+        background-color: rgba(255, 181, 71, 0.1);
+        color: var(--warning);
+    }
+    
+    .stat-label {
+        color: var(--secondary-blue);
+        font-size: 0.875rem;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+    
+    .stat-value {
+        color: var(--text-main);
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0;
+    }
+    
+    /* 图表容器 */
+    .chart-container {
+        background: var(--card-bg);
+        border-radius: var(--border-radius-lg);
+        padding: 1.5rem;
+        box-shadow: var(--shadow);
+        margin-bottom: 1.5rem;
+        position: relative;
+        min-height: 350px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: var(--transition);
+    }
+
+    .chart-container:hover {
+        border-color: rgba(67, 24, 255, 0.2);
+        box-shadow: 0 15px 45px rgba(112, 144, 176, 0.15);
+    }
+
+    /* 科技感装饰 */
+    .chart-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-blue), transparent);
+        opacity: 0.5;
+    }
+    
+    .chart-body {
+        flex: 1;
+        position: relative;
+        width: 100%;
+        min-height: 280px;
+        /* 移除 overflow: hidden 以允许 Tooltip 溢出显示 */
+        overflow: visible !important;
+    }
+    
+    /* 图表容器内的canvas和echarts元素 */
+    .chart-body canvas,
+    .chart-body div {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+    }
+    
+    .chart-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .chart-subtitle {
+        font-size: 0.875rem;
+        color: var(--secondary-blue);
+        margin-bottom: 1rem;
+    }
+    
+    /* 卡片标题 */
+    .card-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+    }
+    
+    /* 类别列表 */
+    .category-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .category-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--text-muted);
+    }
+    
+    .category-item:last-child {
+        border-bottom: none;
+    }
+    
+    .category-name {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-weight: 500;
+        color: var(--text-main);
+    }
+    
+    .category-amount {
+        font-weight: 600;
+        color: var(--text-main);
+    }
+    
+    /* 财务健康评分 */
+    .health-item {
+        margin-bottom: 1.5rem;
+    }
+    
+    .health-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+    
+    .health-label {
+        font-size: 0.875rem;
+        color: var(--secondary-blue);
+        font-weight: 500;
+    }
+    
+    .health-score {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.75rem;
+        border-radius: var(--border-radius-lg);
+    }
+    
+    .health-score.excellent {
+        background-color: rgba(5, 205, 153, 0.1);
+        color: var(--success);
+    }
+    
+    .health-score.good {
+        background-color: rgba(67, 24, 255, 0.1);
+        color: var(--primary-blue);
+    }
+    
+    .health-score.fair {
+        background-color: rgba(255, 181, 71, 0.1);
+        color: var(--warning);
+    }
+    
+    .health-score.poor {
+        background-color: rgba(238, 93, 80, 0.1);
+        color: var(--danger);
+    }
+    
+    /* 进度条 */
+    .progress {
+        height: 0.5rem;
+        background-color: var(--text-muted);
+        border-radius: var(--border-radius-lg);
+        overflow: hidden;
+    }
+    
+    .progress-bar {
+        height: 100%;
+        border-radius: var(--border-radius-lg);
+        transition: width var(--transition);
+    }
+    
+    .progress-bar.success {
+        background-color: var(--success);
+    }
+    
+    .progress-bar.primary {
+        background-color: var(--primary-blue);
+    }
+    
+    .progress-bar.warning {
+        background-color: var(--warning);
+    }
+    
+    .progress-bar.error {
+        background-color: var(--danger);
+    }
+    
+    /* 智能建议卡片 */
+    .suggestion-card {
+        background-color: rgba(67, 24, 255, 0.05);
+        border: 1px solid rgba(67, 24, 255, 0.1);
+        border-radius: var(--border-radius-lg);
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .suggestion-content {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+    
+    .suggestion-icon {
+        font-size: 1.25rem;
+        color: var(--primary-blue);
+        margin-top: 0.125rem;
+    }
+    
+    .suggestion-text {
+        flex: 1;
+    }
+    
+    .suggestion-text strong {
+        color: var(--primary-blue);
+    }
+    
+    /* 按钮样式 */
+    .btn {
+        border: none;
+        border-radius: var(--border-radius-lg);
+        font-weight: 500;
+        transition: var(--transition);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.875rem;
+    }
+    
+    .btn-primary {
+        background-color: var(--primary-blue);
+        color: white;
+        box-shadow: var(--shadow);
+    }
+    
+    .btn-primary:hover {
+        background-color: var(--primary-blue);
+        box-shadow: var(--shadow);
+        transform: translateY(-2px);
+    }
+    
+    .btn-outline {
+        background-color: transparent;
+        color: var(--secondary-blue);
+        border: 1px solid var(--text-muted);
+    }
+    
+    .btn-outline:hover {
+        background-color: var(--bg-color);
+        border-color: var(--primary-blue);
+        color: var(--primary-blue);
+    }
+    
+    .btn-sm {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.75rem;
+    }
+    
+    /* 表单样式 */
+    .form-label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-main);
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    
+    .form-control {
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--text-muted);
+        border-radius: var(--border-radius-lg);
+        font-size: 0.875rem;
+        background-color: var(--card-bg);
+        color: var(--text-main);
+        transition: var(--transition);
+    }
+    
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px rgba(67, 24, 255, 0.1);
+    }
+    
+    /* 空状态 */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--card-bg);
+        border-radius: var(--border-radius-lg);
+        box-shadow: var(--shadow);
+    }
+    
+    .empty-state-icon {
+        font-size: 3rem;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 0.5rem;
+    }
+    
+    .empty-state-description {
+        color: var(--secondary-blue);
+        margin-bottom: 1.5rem;
+    }
+
+    /* 环比增长样式 */
+    .growth-info {
+        font-size: 0.75rem;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    .growth-up { color: var(--danger); }
+    .growth-down { color: var(--success); }
+    .growth-income-up { color: var(--success); }
+    .growth-income-down { color: var(--danger); }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+        .chart-title {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .health-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.25rem;
+        }
+    }
+    /* 筛选区域美化 */
+    .filter-section {
+        background: var(--card-bg);
+        padding: 1.5rem;
+        border-radius: var(--border-radius-lg);
+        box-shadow: var(--shadow);
+        margin-bottom: 2rem;
+        border: 1px solid rgba(102, 126, 234, 0.05);
+    }
+    .filter-section .search-box {
+        border-radius: 12px !important;
+        padding: 0 15px !important;
+        transition: var(--transition);
+        border: 1px solid rgba(102, 126, 234, 0.1) !important;
+        height: 45px;
+    }
+    .filter-section .search-box:focus-within {
+        border-color: var(--primary-blue) !important;
+        box-shadow: 0 0 0 4px rgba(67, 24, 255, 0.05) !important;
+    }
+    .quick-range {
+        border-radius: 10px !important;
+        padding: 6px 14px !important;
+        font-size: 0.8rem !important;
+        border-color: rgba(112, 126, 174, 0.2) !important;
+        color: var(--secondary-blue) !important;
+    }
+    .quick-range:hover {
+        background: var(--primary-blue) !important;
+        color: white !important;
+        border-color: var(--primary-blue) !important;
+    }
+
+    /* Flatpickr 科技感定制 */
+    .flatpickr-calendar {
+        background: var(--card-bg) !important;
+        box-shadow: 0 15px 45px rgba(112, 144, 176, 0.2) !important;
+        border: 1px solid rgba(102, 126, 234, 0.1) !important;
+        border-radius: 15px !important;
+        font-family: inherit !important;
+        animation: dropdownScale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange {
+        background: var(--primary-blue) !important;
+        border-color: var(--primary-blue) !important;
+        box-shadow: 0 4px 10px rgba(67, 24, 255, 0.3);
+    }
+    .flatpickr-day.inRange {
+        background: rgba(67, 24, 255, 0.05) !important;
+        box-shadow: none !important;
+    }
+    .flatpickr-months .flatpickr-month {
+        height: 50px !important;
+        color: var(--text-main) !important;
+        fill: var(--text-main) !important;
+    }
+    /* 修复月份选择器的老土外观 */
+    .flatpickr-current-month {
+        padding: 10px 0 !important;
+        font-weight: 600 !important;
+    }
+    .flatpickr-current-month select {
+        appearance: none;
+        -moz-appearance: none;
+        -webkit-appearance: none;
+        background: transparent;
+        border: none;
+        color: var(--primary-blue);
+        cursor: pointer;
+        padding: 2px 5px;
+        border-radius: 4px;
+        transition: var(--transition);
+        font-weight: 700;
+    }
+    .flatpickr-current-month select:hover {
+        background: rgba(67, 24, 255, 0.05);
+    }
+    /* 隐藏双下拉标识等冗余元素 */
+    .flatpickr-current-month .numInputWrapper span.arrowUp,
+    .flatpickr-current-month .numInputWrapper span.arrowDown {
+        display: none !important;
+    }
+        /* 数据受限提示 */
+    .data-limit-hint {
+        background: rgba(255, 181, 71, 0.1);
+        border: 1px solid rgba(255, 181, 71, 0.2);
+        color: #d97706;
+        padding: 4px 12px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: 10px;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+    <!-- 引入 ECharts -->
+    <script src="{% static 'js/echarts.min.js' %}"></script>
+{% endblock %}
+
+{% block content %}
+{% load budget_status %}{% budget_warnings request.user %}
+{% include "analytics/_report_scope.html" %}
+<div class="overview-container p-3 p-md-4">
+    <!-- 页面标题 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="page-title mb-1">Financial Overview</h1>
+            <p class="text-secondary mb-0">基于您的财务数据，生成全面的财务概览和分析</p>
+        </div>
+        <div class="d-none d-md-block">
+            <span class="badge bg-primary rounded-pill px-3 py-2">
+                <i class="fas fa-calendar-day me-1"></i> {{ start_date }} 至 {{ end_date }}
+            </span>
+        </div>
+    </div>
+    
+    <!-- 筛选区域 -->
+    <div class="filter-section">
+        <form method="GET" class="row g-4 align-items-end" id="filterForm">
+            <div class="col-md-4">
+                <label class="form-label"><i class="fas fa-calendar-day me-2 text-primary"></i>时间范围</label>
+                <div class="input-group search-box w-100">
+                    <span class="input-group-text bg-transparent border-0"><i class="fas fa-calendar-alt text-muted"></i></span>
+                    <input type="text" id="dateRangePicker" class="form-control border-0 bg-transparent" value="{{ start_date }} 至 {{ end_date }}" placeholder="选择起止日期">
+                    <input type="hidden" name="custom_start_date" id="startDate" value="{{ start_date }}">
+                    <input type="hidden" name="custom_end_date" id="endDate" value="{{ end_date }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label for="timeDimension" class="form-label"><i class="fas fa-layer-group me-2 text-primary"></i>分析精度</label>
+                <select name="time_dimension" id="timeDimension" class="form-control search-box w-100" style="padding: 0 15px !important;">
+                    <option value="day" {% if time_dimension == 'day' %}selected{% endif %}>按日明细</option>
+                    <option value="week" {% if time_dimension == 'week' %}selected{% endif %}>按周汇总</option>
+                    <option value="month" {% if time_dimension == 'month' %}selected{% endif %}>按月汇总</option>
+                </select>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <div class="btn-group mb-2 mb-md-0 me-3">
+                    <button type="button" class="btn btn-outline btn-sm quick-range" data-range="this_month">本月</button>
+                    <button type="button" class="btn btn-outline btn-sm quick-range" data-range="last_month">上月</button>
+                    <button type="button" class="btn btn-outline btn-sm quick-range" data-range="last_3_months">近3月</button>
+                    <button type="button" class="btn btn-outline btn-sm quick-range" data-range="last_6_months">近6月</button>
+                    <button type="button" class="btn btn-outline btn-sm quick-range" data-range="last_12_months">近1年</button>
+                </div>
+                <button type="submit" class="btn btn-primary px-4 py-2">
+                    <i class="fas fa-rocket me-2"></i>生成报告
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    {% if not has_data %}
+        <!-- 空状态 -->
+        <div class="empty-state">
+            <i class="fas fa-chart-pie empty-state-icon"></i>
+            <h3 class="empty-state-title">暂无财务数据</h3>
+            <p class="empty-state-description">当前筛选范围内没有找到任何账单记录，请尝试调整日期或添加账单。</p>
+            <a href="{% url 'bills:manual_entry' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> 去记一笔
+            </a>
+        </div>
+    {% else %}
+        <!-- 统计卡片 -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card income">
+                    <div class="stat-icon income">
+                        <i class="fas fa-arrow-trend-up"></i>
+                    </div>
+                    <div class="stat-label">总收入</div>
+                    <div class="stat-value">¥{{ total_income|floatformat:2 }}</div>
+                    <div class="growth-info {% if income_growth >= 0 %}growth-income-up{% else %}growth-income-down{% endif %}">
+                        <i class="fas {% if income_growth >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
+                        环比 {{ income_growth|floatformat:1 }}%
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card expense">
+                    <div class="stat-icon expense">
+                        <i class="fas fa-arrow-trend-down"></i>
+                    </div>
+                    <div class="stat-label">总支出</div>
+                    <div class="stat-value">¥{{ total_expense|floatformat:2 }}</div>
+                    <div class="growth-info {% if expense_growth > 0 %}growth-up{% else %}growth-down{% endif %}">
+                        <i class="fas {% if expense_growth >= 0 %}fa-caret-up{% else %}fa-caret-down{% endif %}"></i>
+                        环比 {{ expense_growth|floatformat:1 }}%
+                        <span class="ms-auto text-muted" title="日均支出">avg: ¥{{ avg_daily_expense|floatformat:0 }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card balance">
+                    <div class="stat-icon balance">
+                        <i class="fas fa-scale-balanced"></i>
+                    </div>
+                    <div class="stat-label">收支结余</div>
+                    <div class="stat-value">¥{{ balance|floatformat:2 }}</div>
+                    <div class="growth-info">
+                        {% if max_expense %}
+                            <small class="text-muted" title="单笔最高支出">单笔最高: ¥{{ max_expense.amount|floatformat:0 }}</small>
+                        {% else %}
+                            <small class="text-muted">本期盈余状况</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card savings">
+                    <div class="stat-icon savings">
+                        <i class="fas fa-piggy-bank"></i>
+                    </div>
+                    <div class="stat-label">储蓄率</div>
+                    <div class="stat-value">{{ savings_rate|floatformat:1 }}%</div>
+                    <div class="growth-info">
+                        {% if savings_rate >= 20 %}
+                            <span class="badge bg-success">达成目标</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">需努力</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 收入支出趋势 - 使用 Chart.js -->
+        <div class="chart-container mb-4">
+            <div class="chart-title">
+                <div class="d-flex align-items-center">
+                    <span>收支趋势分析</span>
+                    {% if data_limited %}
+                        <div class="data-limit-hint" title="由于图表展示限制，当前维度仅显示最近一部分数据">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>数据已截断：按日模式仅分析最近3个月。如需查看更早数据，请手动缩短日期范围或切换至“按月汇总”。</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <small class="chart-subtitle">单位: 元</small>
+            </div>
+            <div class="chart-body">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- 收入支出构成 -->
+        <div class="row g-4 mb-4">
+            <!-- 支出构成 -->
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <div class="chart-title">支出分类构成</div>
+                    <div class="chart-body">
+                        <div id="expenseChart" style="height: 300px; width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 收入构成 -->
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <div class="chart-title">收入分类构成</div>
+                    <div class="chart-body">
+                        <canvas id="incomeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 支付方式和财务健康 -->
+        <div class="row g-4">
+            <!-- 支付方式分布 -->
+            <div class="col-md-4">
+                <div class="chart-container">
+                    <div class="chart-title">支付方式分布</div>
+                    <div class="chart-body">
+                        <div id="paymentChart" style="height: 300px; width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 财务健康评分 -->
+            <div class="col-md-8">
+                <div class="chart-container">
+                    <div class="chart-title">财务健康诊断 (真实数据)</div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="health-item">
+                                <div class="health-header">
+                                    <span class="health-label">储蓄能力</span>
+                                    <span class="health-score {% if financial_health_data.savings_rate > 20 %}excellent{% else %}fair{% endif %}">
+                                        {{ financial_health_data.savings_rate|floatformat:1 }}%
+                                    </span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar success" role="progressbar" style="width: {{ financial_health_data.savings_rate|floatformat:0 }}%"></div>
+                                </div>
+                            </div>
+                            <div class="health-item">
+                                <div class="health-header">
+                                    <span class="health-label">支出稳定性</span>
+                                    <span class="health-score excellent">
+                                        {{ financial_health_data.expense_stability|floatformat:1 }}%
+                                    </span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar primary" role="progressbar" style="width: {{ financial_health_data.expense_stability|floatformat:0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="health-item">
+                                <div class="health-header">
+                                    <span class="health-label">收入多元化</span>
+                                    <span class="health-score fair">
+                                        {{ financial_health_data.income_diversity|floatformat:1 }}%
+                                    </span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar warning" role="progressbar" style="width: {{ financial_health_data.income_diversity|floatformat:0 }}%"></div>
+                                </div>
+                            </div>
+                            <div class="health-item">
+                                <div class="health-header">
+                                    <span class="health-label">财务自由度</span>
+                                    <span class="health-score poor">
+                                        {{ financial_health_data.financial_freedom|floatformat:1 }}%
+                                    </span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar error" role="progressbar" style="width: {{ financial_health_data.financial_freedom|floatformat:0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 智能建议 -->
+                    <div class="suggestion-card mt-4">
+                        <div class="suggestion-content">
+                            <i class="fas fa-robot suggestion-icon"></i>
+                            <div class="suggestion-text">
+                                <strong>AI 智能分析：</strong> 
+                                <span id="aiSuggestionLoading" class="spinner-border spinner-border-sm text-primary" role="status" style="display: none;"></span>
+                                <span id="aiSuggestionContent">{{ ai_suggestion|linebreaksbr }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+    {% if has_data %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 全局图表配置
+            if (typeof Chart !== 'undefined') {
+                Chart.defaults.font.family = "'DM Sans', 'Inter', 'Segoe UI', sans-serif";
+                Chart.defaults.color = '#707EAE';
+                
+                // 1. 收支趋势图 - 渐变色背景提升科技感
+                const trendCanvas = document.getElementById('trendChart');
+                if (trendCanvas) {
+                    const trendCtx = trendCanvas.getContext('2d');
+                    const trendData = {{ income_expense_json|safe }};
+                    
+                    // 创建渐变色
+                    const incomeGradient = trendCtx.createLinearGradient(0, 0, 0, 400);
+                    incomeGradient.addColorStop(0, 'rgba(5, 205, 153, 1)');
+                    incomeGradient.addColorStop(1, 'rgba(5, 205, 153, 0.2)');
+                    
+                    const expenseGradient = trendCtx.createLinearGradient(0, 0, 0, 400);
+                    expenseGradient.addColorStop(0, 'rgba(238, 93, 80, 1)');
+                    expenseGradient.addColorStop(1, 'rgba(238, 93, 80, 0.2)');
+                    
+                    new Chart(trendCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: trendData.periods,
+                            datasets: [
+                                {
+                                    label: '收入',
+                                    data: trendData.income,
+                                    backgroundColor: incomeGradient,
+                                    borderRadius: 8,
+                                    borderSkipped: false,
+                                    hoverBackgroundColor: '#05CD99'
+                                },
+                                {
+                                    label: '支出',
+                                    data: trendData.expense,
+                                    backgroundColor: expenseGradient,
+                                    borderRadius: 8,
+                                    borderSkipped: false,
+                                    hoverBackgroundColor: '#EE5D50'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { 
+                                    position: 'top', 
+                                    align: 'end',
+                                    labels: {
+                                        padding: 20,
+                                        font: { size: 12, weight: '500' },
+                                        usePointStyle: true,
+                                        pointStyle: 'circle'
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                    titleColor: '#1B2559',
+                                    bodyColor: '#1B2559',
+                                    borderColor: '#e3e8f7',
+                                    borderWidth: 1,
+                                    padding: 12,
+                                    displayColors: true,
+                                    boxPadding: 6,
+                                    usePointStyle: true
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { font: { size: 11 } }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    grid: { color: 'rgba(112, 126, 174, 0.05)', drawBorder: false },
+                                    ticks: { font: { size: 11 } }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // 2. 支出分类 - ECharts 饼图 (现代化科技感设计)
+                const catData = {{ category_data_json|safe }};
+                let expenseChart;
+                const expenseChartDom = document.getElementById('expenseChart');
+                if (expenseChartDom && typeof echarts !== 'undefined' && catData && catData.expense_labels && catData.expense_labels.length > 0) {
+                    expenseChart = echarts.init(expenseChartDom, null, {
+                        renderer: 'canvas'
+                    });
+                    
+                    const expenseData = catData.expense_labels.map((name, index) => {
+                        return { name: name, value: catData.expense_values[index] };
+                    });
+
+                    const expenseOption = {
+                        tooltip: {
+                            trigger: 'item',
+                            formatter: '{b}: ¥{c} ({d}%)',
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            borderColor: '#e3e8f7',
+                            borderWidth: 1,
+                            textStyle: { color: '#1B2559', fontSize: 13, fontWeight: 500 },
+                            padding: [12, 16],
+                            extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.08); border-radius: 12px;',
+                            confine: true // 确保支出饼图的 Tooltip 也不被挡住
+                        },
+                        legend: {
+                            orient: 'vertical',
+                            right: '2%',
+                            top: 'center',
+                            itemWidth: 10,
+                            itemHeight: 10,
+                            itemGap: 14,
+                            textStyle: { color: '#707EAE', fontSize: 11, fontWeight: 500 },
+                            formatter: function(name) {
+                                let total = 0;
+                                let target;
+                                expenseData.forEach(item => {
+                                    total += item.value;
+                                    if (item.name === name) target = item.value;
+                                });
+                                return name + '  ' + ((target/total)*100).toFixed(1) + '%';
+                            }
+                        },
+                        series: [
+                            {
+                                name: '支出分类',
+                                type: 'pie',
+                                radius: ['40%', '65%'],
+                                center: ['35%', '50%'],
+                                itemStyle: {
+                                    borderRadius: 10,
+                                    borderColor: '#fff',
+                                    borderWidth: 2,
+                                    shadowBlur: 10,
+                                    shadowColor: 'rgba(0, 0, 0, 0.05)'
+                                },
+                                label: {
+                                    show: false
+                                },
+                                emphasis: {
+                                    itemStyle: {
+                                        shadowBlur: 25,
+                                        shadowOffsetX: 0,
+                                        shadowColor: 'rgba(67, 24, 255, 0.2)',
+                                        scale: true
+                                    }
+                                },
+                                data: expenseData,
+                                // 高辨识度、科技感配色
+                                color: [
+                                    '#4318FF', '#05CD99', '#FFB547', '#EE5D50', '#00B42A', 
+                                    '#722ED1', '#165DFF', '#FF7D00', '#F53F3F', '#13C2C2'
+                                ]
+                            }
+                        ]
+                    };
+                    expenseChart.setOption(expenseOption);
+                } else if (expenseChartDom) {
+                    expenseChartDom.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted">暂无支出数据</div>';
+                }
+
+                // 3. 收入分类饼图 - Chart.js (现代化环形图)
+                const incomeCanvas = document.getElementById('incomeChart');
+                if (incomeCanvas && catData) {
+                    const incomeCtx = incomeCanvas.getContext('2d');
+                    
+                    // 为 Chart.js 环形图创建渐变
+                    const getGradients = (ctx) => {
+                        const colors = [
+                            ['rgba(5, 205, 153, 1)', 'rgba(5, 205, 153, 0.4)'],
+                            ['rgba(67, 24, 255, 1)', 'rgba(67, 24, 255, 0.4)'],
+                            ['rgba(255, 181, 71, 1)', 'rgba(255, 181, 71, 0.4)'],
+                            ['rgba(238, 93, 80, 1)', 'rgba(238, 93, 80, 0.4)'],
+                            ['rgba(0, 180, 42, 1)', 'rgba(0, 180, 42, 0.4)']
+                        ];
+                        return colors.map(c => {
+                            const g = ctx.createLinearGradient(0, 0, 0, 400);
+                            g.addColorStop(0, c[0]);
+                            g.addColorStop(1, c[1]);
+                            return g;
+                        });
+                    };
+
+                    new Chart(incomeCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: catData.income_labels,
+                            datasets: [{
+                                data: catData.income_values,
+                                backgroundColor: getGradients(incomeCtx),
+                                borderWidth: 3,
+                                borderColor: '#ffffff',
+                                hoverOffset: 15,
+                                borderRadius: 10
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '75%', // 增加内径，让环形更纤细
+                            layout: {
+                                padding: 25 // 增加外边距，使图表整体视觉变小
+                            },
+                            plugins: {
+                                legend: { 
+                                    position: 'right', 
+                                    labels: {
+                                        boxWidth: 10,
+                                        padding: 15,
+                                        font: {
+                                            size: 11,
+                                            weight: 500
+                                        },
+                                        color: '#707EAE',
+                                        usePointStyle: true,
+                                        pointStyle: 'circle'
+                                    } 
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                                    titleColor: '#1B2559',
+                                    bodyColor: '#1B2559',
+                                    borderColor: '#e3e8f7',
+                                    borderWidth: 1,
+                                    padding: 12,
+                                    displayColors: true,
+                                    callbacks: {
+                                        label: function(context) {
+                                            let label = context.label || '';
+                                            if (label) label += ': ';
+                                            if (context.parsed !== null) {
+                                                label += '¥' + context.parsed.toFixed(2);
+                                            }
+                                            return label;
+                                        },
+                                        afterLabel: function(context) {
+                                            let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            let percentage = ((context.parsed / total) * 100).toFixed(1);
+                                            return `(${percentage}%)`;
+                                        }
+                                    },
+                                    boxPadding: 6,
+                                    usePointStyle: true
+                                }
+                            },
+                            animation: {
+                                animateScale: true,
+                                animateRotate: true
+                            },
+                            hover: {
+                                mode: 'nearest',
+                                intersect: true
+                            }
+                        }
+                    });
+                }
+
+                // 4. 支付方式 - ECharts 雷达图 (现代化科技感设计)
+                const paymentDataRaw = {{ payment_data_json|safe }};
+                let paymentChart;
+                const paymentChartDom = document.getElementById('paymentChart');
+                if (paymentChartDom && typeof echarts !== 'undefined' && paymentDataRaw && paymentDataRaw.labels && paymentDataRaw.labels.length > 0) {
+                    paymentChart = echarts.init(paymentChartDom, null, {
+                        renderer: 'canvas'
+                    });
+                    
+                    const maxValue = Math.max(...paymentDataRaw.values) * 1.2 || 100;
+                    const radarIndicators = paymentDataRaw.labels.map(label => ({ 
+                        name: label, 
+                        max: maxValue 
+                    }));
+
+                    const paymentOption = {
+                        tooltip: {
+                            trigger: 'item',
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            borderColor: '#e3e8f7',
+                            borderWidth: 1,
+                            textStyle: { color: '#1B2559', fontSize: 13, fontWeight: 500 },
+                            padding: [12, 16],
+                            extraCssText: 'box-shadow: 0 4px 16px rgba(0,0,0,0.08); border-radius: 12px;',
+                            confine: true // 强制 Tooltip 在图表范围内，防止遮挡标签
+                        },
+                        radar: {
+                            indicator: radarIndicators,
+                            radius: '55%', // 缩小半径，为标签留出空间
+                            center: ['50%', '50%'],
+                            splitNumber: 4,
+                            shape: 'circle',
+                            axisName: { 
+                                color: '#707EAE',
+                                fontSize: 11,
+                                fontWeight: 500,
+                                padding: [5, 5]
+                            },
+                            splitLine: { 
+                                lineStyle: { 
+                                    color: [
+                                        'rgba(67, 24, 255, 0.05)', 'rgba(67, 24, 255, 0.1)',
+                                        'rgba(67, 24, 255, 0.15)', 'rgba(67, 24, 255, 0.2)'
+                                    ].reverse(),
+                                    width: 1
+                                } 
+                            },
+                            splitArea: { 
+                                show: true,
+                                areaStyle: {
+                                    color: ['rgba(67, 24, 255, 0.01)', 'rgba(67, 24, 255, 0.03)']
+                                }
+                            },
+                            axisLine: {
+                                lineStyle: {
+                                    color: 'rgba(67, 24, 255, 0.1)'
+                                }
+                            }
+                        },
+                        series: [{
+                            name: '支付方式分布',
+                            type: 'radar',
+                            data: [{
+                                value: paymentDataRaw.values,
+                                name: '支付金额',
+                                symbol: 'circle',
+                                symbolSize: 6,
+                                itemStyle: {
+                                    color: '#4318FF',
+                                    shadowBlur: 10,
+                                    shadowColor: 'rgba(67, 24, 255, 0.5)'
+                                },
+                                lineStyle: {
+                                    width: 3,
+                                    color: '#4318FF',
+                                    shadowBlur: 15,
+                                    shadowColor: 'rgba(67, 24, 255, 0.3)'
+                                },
+                                areaStyle: {
+                                    color: new echarts.graphic.RadialGradient(0.5, 0.5, 1, [
+                                        { offset: 0, color: 'rgba(67, 24, 255, 0.1)' },
+                                        { offset: 1, color: 'rgba(67, 24, 255, 0.5)' }
+                                    ])
+                                }
+                            }],
+                            emphasis: {
+                                lineStyle: {
+                                    width: 4
+                                }
+                            }
+                        }]
+                    };
+                    paymentChart.setOption(paymentOption);
+                } else if (paymentChartDom) {
+                    paymentChartDom.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted">暂无支付方式数据</div>';
+                }
+
+                // 响应式调整
+                window.addEventListener('resize', function() {
+                    if (expenseChart) expenseChart.resize();
+                    if (paymentChart) paymentChart.resize();
+                });
+            }
+
+            // AI 建议逻辑
+            const suggestionContainer = document.getElementById('aiSuggestionContent');
+            const loader = document.getElementById('aiSuggestionLoading');
+            if (suggestionContainer) {
+                if (loader) loader.style.display = 'inline-block';
+                const params = new URLSearchParams({
+                    start_date: '{{ start_date }}',
+                    end_date: '{{ end_date }}'
+                });
+                fetch(`{% url 'analytics:api_ai_analysis' %}?${params.toString()}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (loader) loader.style.display = 'none';
+                        if (data.suggestion) {
+                            suggestionContainer.innerHTML = data.suggestion.replace(/\n/g, '<br>');
+                        }
+                    })
+                    .catch(err => {
+                        if (loader) loader.style.display = 'none';
+                        console.error('AI analysis error:', err);
+                        suggestionContainer.innerText = '分析加载失败，请刷新页面。';
+                    });
+            }
+        });
+    </script>
+    {% endif %}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化日期选择器 (范围模式)
+            if (typeof flatpickr !== 'undefined') {
+                flatpickr("#dateRangePicker", {
+                    locale: "zh",
+                    mode: "range",
+                    dateFormat: "Y-m-d",
+                    animate: true,
+                    disableMobile: "true",
+                    defaultDate: ["{{ start_date }}", "{{ end_date }}"],
+                    onClose: function(selectedDates, dateStr, instance) {
+                        if (selectedDates.length === 2) {
+                            const format = d => {
+                                const year = d.getFullYear();
+                                const month = String(d.getMonth() + 1).padStart(2, '0');
+                                const day = String(d.getDate()).padStart(2, '0');
+                                return `${year}-${month}-${day}`;
+                            };
+                            document.getElementById('startDate').value = format(selectedDates[0]);
+                            document.getElementById('endDate').value = format(selectedDates[1]);
+                        }
+                    }
+                });
+            }
+            
+            // 快速选择逻辑
+            document.querySelectorAll('.quick-range').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const range = this.dataset.range;
+                    const now = new Date();
+                    let start = new Date(), end = new Date();
+                    
+                    if (range === 'this_month') {
+                        start = new Date(now.getFullYear(), now.getMonth(), 1);
+                    } else if (range === 'last_month') {
+                        start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        end = new Date(now.getFullYear(), now.getMonth(), 0);
+                    } else if (range === 'last_3_months') {
+                        start = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+                    } else if (range === 'last_6_months') {
+                        start = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+                    } else if (range === 'last_12_months') {
+                        start = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+                    } else if (range === 'this_year') {
+                        start = new Date(now.getFullYear(), 0, 1);
+                    }
+                    
+                    const format = d => {
+                        const year = d.getFullYear();
+                        const month = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        return `${year}-${month}-${day}`;
+                    };
+                    
+                    document.getElementById('startDate').value = format(start);
+                    document.getElementById('endDate').value = format(end);
+                    document.getElementById('filterForm').submit();
+                });
+            });
+        });
+    </script>
+{% endblock %}

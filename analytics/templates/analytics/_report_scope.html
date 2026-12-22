@@ -1,0 +1,24 @@
+<section class="card p-3 mb-3" aria-label="统计口径与中性交易">
+    {% if start_date and end_date %}<p class="mb-2"><strong>统计期间：</strong>{{ start_date|date:'Y-m-d'|default:start_date }} 至 {{ end_date|date:'Y-m-d'|default:end_date }}</p>{% endif %}
+    <p class="text-muted mb-2">支出占比仅含支出类目；不含中性交易与已删除记录，也不含待复核账单。</p>
+    <details id="neutral-transactions">
+        <summary>中性交易（不计入收支与结余）</summary>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>交易时间</th><th>类目</th><th>金额</th><th>备注</th></tr></thead>
+                <tbody>
+                    {% for bill in neutral_bills %}
+                    <tr data-neutral-bill-id="{{ bill.id }}">
+                        <td>{{ bill.trade_time|date:"Y-m-d H:i:s" }}</td>
+                        <td><span class="badge bg-secondary">中性</span> {{ bill.get_category_display_name }}</td>
+                        <td>¥{{ bill.amount|floatformat:2 }}</td>
+                        <td>{{ bill.description }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">该时间段暂无中性交易记录</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </details>
+</section>

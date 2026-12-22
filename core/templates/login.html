@@ -1,0 +1,462 @@
+{% extends 'base.html' %}
+
+{% block title %}登录 - 向钱看{% endblock %}
+
+{% block extra_css %}
+<style>
+        /* 黑白简约配色方案 */
+        :root {
+            --primary-black: #1a1a1a;
+            --secondary-black: #2d2d2d;
+            --light-black: #404040;
+            --gray: #666666;
+            --light-gray: #999999;
+            --very-light-gray: #f5f5f5;
+            --white: #ffffff;
+            --off-white: #fafafa;
+            --border-radius: 8px;
+            --transition: all 0.3s ease;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 登录页面专用样式 */
+        body {
+            background-color: var(--very-light-gray);
+            color: var(--primary-black);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Playfair Display', serif;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 登录容器 */
+        .login-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex: 1;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: var(--white);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            animation: fadeInUp 0.8s ease;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 标题区域 */
+        .login-title {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .login-title h2 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, var(--primary-black) 0%, var(--gray) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .login-title p {
+            color: var(--gray);
+            font-size: 1rem;
+        }
+
+        /* 已登录提示 */
+        .logged-in-notice {
+            background: linear-gradient(135deg, var(--success) 0%, #00B42A 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 25px;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(5, 205, 153, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(5, 205, 153, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(5, 205, 153, 0); }
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--primary-black);
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 1px solid var(--light-gray);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+            background: var(--white);
+            color: var(--primary-black);
+            box-sizing: border-box;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary-black);
+            box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.1), 0 4px 15px rgba(26, 26, 26, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .form-group input:hover {
+            border-color: var(--primary-black);
+            background: var(--white);
+        }
+
+        /* 密码切换按钮 */
+        .password-toggle {
+            position: absolute;
+            right: 20px;
+            top: 38px;
+            background: none;
+            border: none;
+            color: var(--light-gray);
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: var(--transition);
+            z-index: 1;
+        }
+
+        .password-toggle:hover {
+            color: var(--primary-black);
+        }
+
+        /* 按钮样式 */
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary-black) 0%, var(--secondary-black) 100%);
+            color: var(--white);
+            border: none;
+            padding: 16px 30px;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-submit:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-submit i {
+            margin-right: 10px;
+        }
+
+        /* 加载状态 */
+        .btn-loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .btn-loading .spinner {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 分隔线 */
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 25px 0;
+            color: var(--gray);
+        }
+
+        .divider:before,
+        .divider:after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--light-gray);
+        }
+
+        .divider span {
+            padding: 0 15px;
+            font-size: 0.9rem;
+            background: var(--white);
+        }
+
+        /* 链接区域 */
+        .links-section {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--light-gray);
+        }
+
+        .links-section a {
+            color: var(--primary-black);
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            margin: 0 15px;
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+        }
+
+        .links-section a:hover {
+            background: rgba(26, 26, 26, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .links-section a i {
+            margin-right: 8px;
+            color: var(--gray);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .login-container {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+
+            .login-title h2 {
+                font-size: 1.8rem;
+            }
+
+            .links-section a {
+                display: block;
+                margin: 10px 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 25px 15px;
+            }
+
+            .login-title h2 {
+                font-size: 1.6rem;
+            }
+
+            .form-group input {
+                padding: 12px 15px;
+            }
+
+            #password {
+                padding-right: 56px;
+            }
+
+            .password-toggle {
+                right: 4px;
+                top: auto;
+                bottom: 1px;
+                min-width: 44px;
+                min-height: 44px;
+            }
+        }
+
+        /* 表单验证状态 */
+        .form-input.error {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 2px rgba(238, 93, 80, 0.1);
+        }
+
+        .form-input.success {
+            border-color: var(--success);
+            box-shadow: 0 0 0 2px rgba(5, 205, 153, 0.1);
+        }
+
+        /* 隐藏默认导航栏 */
+        .top-nav {
+            display: none !important;
+        }
+
+        /* 回到主页链接样式 */
+        .back-home {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: var(--primary-black);
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+        }
+
+        .back-home:hover {
+            color: var(--gray);
+            transform: translateX(-3px);
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="login-wrapper">
+        <!-- 回到主页链接 -->
+        <a href="{% url 'home' %}" class="back-home">
+            <i class="fas fa-arrow-left"></i> 回到主页
+        </a>
+        
+        <div class="login-container">
+            <!-- 标题区域 -->
+            <div class="login-title">
+                <h2>登录向钱看</h2>
+                <p>智能财务管理平台，助您轻松管理每一分财富</p>
+            </div>
+
+            <!-- 显示当前登录状态 -->
+            {% if user.is_authenticated %}
+            <div class="logged-in-notice">
+                <i class="fas fa-info-circle"></i>
+                <strong>当前已登录为：</strong>{{ user.username }}<br>
+                <small>继续登录将切换到新账号</small>
+            </div>
+            {% endif %}
+
+            <!-- 登录表单 -->
+            <form method="POST" id="loginForm" class="login-form">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" class="form-input" placeholder="请输入用户名" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" class="form-input" placeholder="请输入密码" required>
+                    <button type="button" class="password-toggle" id="togglePassword" aria-label="切换密码可见性">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+
+                <button type="submit" class="btn-submit" id="loginBtn">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+            </form>
+
+            <!-- 链接区域 -->
+            <div class="links-section">
+                <a href="{% url 'register' %}">
+                    <i class="fas fa-user-plus"></i> 注册新账号
+                </a>
+                <a href="{% url 'forget_password' %}">
+                    <i class="fas fa-key"></i> 忘记密码？
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if form.errors %}
+            QToast.show("用户名或密码错误，请重试", "error");
+        {% endif %}
+        const loginForm = document.getElementById('loginForm');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const togglePassword = document.getElementById('togglePassword');
+        
+        // 密码可见性切换
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            
+            // 切换图标
+            const icon = this.querySelector('i');
+            icon.classList.toggle('fa-eye');
+            icon.classList.toggle('fa-eye-slash');
+        });
+        
+        // 表单提交效果
+        loginForm.addEventListener('submit', function(e) {
+            // 显示加载状态
+            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin spinner"></i> 登录中...';
+            loginBtn.classList.add('btn-loading');
+        });
+        
+        // 表单输入效果
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.querySelector('label').style.color = '#1a1a1a';
+            });
+
+            input.addEventListener('blur', function() {
+                this.parentElement.querySelector('label').style.color = '#666666';
+            });
+        });
+        
+        // 添加快捷键功能（ESC键回到主页）
+        document.addEventListener('keydown', function(e) {
+            // ESC键（27）回到主页
+            if (e.keyCode === 27) {
+                window.location.href = '{% url 'home' %}';
+            }
+        });
+    });
+</script>
+{% endblock %}

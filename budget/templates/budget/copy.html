@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}预算续期 - {{ budget.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .copy-container {
+        max-width: 650px;
+        margin: 0 auto;
+    }
+    .option-card {
+        border: 2px solid #F1F5F9;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .option-card:hover {
+        border-color: var(--primary-blue);
+        background: rgba(67, 24, 255, 0.02);
+    }
+    .option-card.active {
+        border-color: var(--primary-blue);
+        background: rgba(67, 24, 255, 0.05);
+    }
+    .option-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: var(--primary-blue);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+    .option-info {
+        flex: 1;
+    }
+    .option-title {
+        font-weight: 700;
+        color: var(--text-main);
+        margin-bottom: 4px;
+    }
+    .option-desc {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+    input[type="radio"] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--primary-blue);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="top-nav">
+        <div class="top-nav-left">
+            <span class="greeting-text">
+                <a href="{% url 'budget:budget_list' %}" style="color: inherit; text-decoration: none;">预算中心</a> / 
+                <a href="{% url 'budget:budget_detail' budget.id %}" style="color: inherit; text-decoration: none;">详情分析</a> / 续期复制
+            </span>
+            <h2>预算续期与克隆</h2>
+        </div>
+        <a href="{% url 'budget:budget_detail' budget.id %}" class="user-account-btn" style="text-decoration: none; background: #EDF2F7; color: var(--text-main);">
+            <i class="fas fa-arrow-left"></i> 返回详情
+        </a>
+    </div>
+
+    <div class="copy-container">
+        <div class="card">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next_url }}">
+                
+                <h3 style="margin-bottom: 20px; color: var(--text-main);">选择复制方式</h3>
+
+                <div class="option-card active" onclick="selectOption('next_period')">
+                    <div class="option-icon"><i class="fas fa-forward"></i></div>
+                    <div class="option-info">
+                        <div class="option-title">智能续期 (推荐)</div>
+                        <div class="option-desc">自动计算下一个{{ budget.get_period_display }}周期，完美衔接当前时间。</div>
+                    </div>
+                    <input type="radio" name="copy_option" value="next_period" checked id="radio_next_period">
+                </div>
+
+                <div class="option-card" onclick="selectOption('current_month')">
+                    <div class="option-icon"><i class="fas fa-calendar-day"></i></div>
+                    <div class="option-info">
+                        <div class="option-title">克隆到本月</div>
+                        <div class="option-desc">忽略原周期，直接在当前自然月创建一个相同的预算。</div>
+                    </div>
+                    <input type="radio" name="copy_option" value="current_month" id="radio_current_month">
+                </div>
+
+                <div class="option-card" onclick="selectOption('template')">
+                    <div class="option-icon"><i class="fas fa-copy"></i></div>
+                    <div class="option-info">
+                        <div class="option-title">完全克隆</div>
+                        <div class="option-desc">保留所有原有设置（包括开始和结束日期），作为副本。</div>
+                    </div>
+                    <input type="radio" name="copy_option" value="template" id="radio_template">
+                </div>
+
+                <div class="form-group" style="margin: 30px 0;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-main);">新预算金额 (¥)</label>
+                    <input type="number" name="amount" step="0.01" class="form-control" 
+                           value="{{ budget.amount }}" style="font-size: 1.2rem; padding: 15px;">
+                    <small style="color: var(--text-muted); margin-top: 8px; display: block;">
+                        默认沿用原预算金额：¥{{ budget.amount }}
+                    </small>
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 30px;">
+                    <button type="submit" class="user-account-btn" style="flex: 2; justify-content: center; background: var(--primary-blue);">
+                        确认续期/复制
+                    </button>
+                    <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'budget:budget_detail' budget.id %}{% endif %}" class="user-account-btn" 
+                       style="flex: 1; justify-content: center; background: #EDF2F7; color: var(--text-main); text-decoration: none;">
+                        取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function selectOption(val) {
+            document.querySelectorAll('.option-card').forEach(c => c.classList.remove('active'));
+            const radio = document.getElementById('radio_' + val);
+            radio.checked = true;
+            radio.parentElement.classList.add('active');
+        }
+    </script>
+{% endblock %}

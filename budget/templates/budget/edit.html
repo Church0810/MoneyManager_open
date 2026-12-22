@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}编辑预算 - 向钱看{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const periodSelect = document.getElementById('period');
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
+        
+        // 定义周期对应的日期范围计算函数
+        function calculateDateRange(period, startDate) {
+            let start = new Date(startDate);
+            let end = new Date(start);
+            
+            switch(period) {
+                case 'daily':
+                    break;
+                case 'weekly':
+                    end.setDate(start.getDate() + 6);
+                    break;
+                case 'monthly':
+                    end.setMonth(start.getMonth() + 1);
+                    end.setDate(end.getDate() - 1);
+                    break;
+                case 'quarterly':
+                    end.setMonth(start.getMonth() + 3);
+                    end.setDate(end.getDate() - 1);
+                    break;
+                case 'annual':
+                    end.setFullYear(start.getFullYear() + 1);
+                    end.setDate(end.getDate() - 1);
+                    break;
+            }
+            
+            const formatDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+            
+            return {
+                start: formatDate(start),
+                end: formatDate(end)
+            };
+        }
+        
+        // 处理预算周期变化
+        periodSelect.addEventListener('change', function() {
+            const period = this.value;
+            const currentStartDate = startDateInput.value;
+            if (currentStartDate) {
+                const dateRange = calculateDateRange(period, currentStartDate);
+                endDateInput.value = dateRange.end;
+            }
+        });
+        
+        // 处理开始日期变化
+        startDateInput.addEventListener('change', function() {
+            const period = periodSelect.value;
+            const newStartDate = this.value;
+            if (period && newStartDate) {
+                const dateRange = calculateDateRange(period, newStartDate);
+                endDateInput.value = dateRange.end;
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+    <div class="top-nav">
+        <div class="top-nav-left">
+            <span class="greeting-text">
+                <a href="{% url 'budget:budget_list' %}" style="color: inherit; text-decoration: none;">预算中心</a> / 
+                <a href="{% url 'budget:budget_detail' budget.id %}" style="color: inherit; text-decoration: none;">详情分析</a> / 编辑预算
+            </span>
+            <h2>修改预算规划</h2>
+        </div>
+        <a href="{% url 'budget:budget_detail' budget.id %}" class="user-account-btn" style="text-decoration: none; background: #EDF2F7; color: var(--text-main);">
+            <i class="fas fa-arrow-left"></i> 返回详情
+        </a>
+    </div>
+
+    <div class="glass" style="max-width: 800px; margin: 0 auto; padding: 30px;">
+        <form method="POST" action="{% url 'budget:budget_edit' budget.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">预算周期</label>
+                    <select id="period" name="period" required class="form-control" style="padding: 12px;">
+                        <option value="daily" {% if budget.period == 'daily' %}selected{% endif %}>每日</option>
+                        <option value="weekly" {% if budget.period == 'weekly' %}selected{% endif %}>每周</option>
+                        <option value="monthly" {% if budget.period == 'monthly' %}selected{% endif %}>每月</option>
+                        <option value="quarterly" {% if budget.period == 'quarterly' %}selected{% endif %}>每季度</option>
+                        <option value="annual" {% if budget.period == 'annual' %}selected{% endif %}>每年</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">状态</label>
+                    <div style="display: flex; align-items: center; gap: 10px; padding-top: 10px;">
+                        <label class="switch">
+                            <input type="checkbox" name="is_active" {% if budget.is_active %}checked{% endif %}>
+                            <span class="slider round"></span>
+                        </label>
+                        <span style="font-size: 0.9rem; color: var(--text-muted);">是否启用</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">开始日期</label>
+                    <input type="date" id="start_date" name="start_date" value="{{ budget.start_date|date:'Y-m-d' }}" required class="form-control" style="padding: 12px;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">结束日期</label>
+                    <input type="date" id="end_date" name="end_date" value="{{ budget.end_date|date:'Y-m-d' }}" required class="form-control" style="padding: 12px;">
+                </div>
+            </div>
+
+            <div class="card" style="border: 1px solid #F1F5F9; background: #FAFBFF; margin-bottom: 20px;">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main);">预算名称</label>
+                    <input type="text" id="name" name="name" value="{{ budget.name }}" required class="form-control" style="padding: 12px;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 600; color: var(--text-main);">所属分类</label>
+                        <select id="category" name="category" required class="form-control" style="padding: 12px;">
+                            <option value="">选择分类...</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}" {% if budget.category.id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 600; color: var(--text-main);">预算金额</label>
+                        <label>修改额度时必填调整原因<input name="reason" maxlength="200" class="form-control"></label>
+                        <input type="number" id="amount" name="amount" value="{{ budget.amount|floatformat:2 }}" step="0.01" required class="form-control" placeholder="¥ 0.00" style="padding: 12px;">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="btn-group" style="display: flex; gap: 15px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> 保存修改
+                </button>
+                <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'budget:budget_detail' budget.id %}{% endif %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> 取消
+                </a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

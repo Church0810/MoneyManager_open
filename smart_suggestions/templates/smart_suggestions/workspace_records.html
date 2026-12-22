@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}关联账单 - 财务建议{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'smart_suggestions/workspace.css' %}">{% endblock %}
+{% block content %}
+<div class="sw-page"><header class="sw-heading"><div><h1>关联账单</h1>{% if snapshot %}<p>{{ snapshot.start }} 至 {{ snapshot.end }} · {% if snapshot.income_label %}{{ snapshot.income_label }} / {% endif %}{{ snapshot.expense_label }}</p>{% endif %}</div><a class="sw-button" href="{% if report_url %}{{ report_url }}{% else %}{% url 'smart_suggestions:suggestion_list' %}{% endif %}">返回财务建议</a></header>
+<section class="sw-panel" aria-label="关联账单清单">
+    {% if legacy %}<p>这份历史建议没有可核对的账单快照。</p>{% else %}
+    {% include 'smart_suggestions/_workspace_evidence.html' %}
+    {% endif %}
+</section></div>
+{% endblock %}

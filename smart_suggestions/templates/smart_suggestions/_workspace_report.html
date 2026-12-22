@@ -1,0 +1,100 @@
+<section class="sw-panel sw-report" aria-labelledby="sw-report-title-{{ item.pk }}">
+    <header class="sw-line sw-report-head">
+        <div><h2 id="sw-report-title-{{ item.pk }}">{% if report %}{% if forloop.last and not report.followup %}{{ selected_conversation.title }}{% else %}{{ report.title }}{% endif %}{% else %}{{ item.get_suggestion_type_display }}{% endif %}</h2>
+        {% if report %}<p class="sw-muted">{{ report.start }} 至 {{ report.end }} · {% if report.income_label %}{{ report.income_label }} / {% endif %}{{ report.expense_label }}</p>{% endif %}</div>
+        {% if forloop.last %}<div class="sw-actions"><button class="sw-link" type="button" data-manage="edit">重命名</button><button class="sw-link" type="button" data-manage="delete">删除</button></div>{% endif %}
+    </header>
+    {% if report %}<p class="sw-question-label"><strong>提问：</strong>{{ item.user_query }}</p>{% if report.summary %}<p class="sw-conclusion">{{ report.summary }}</p>{% endif %}{% endif %}
+    {% if report.topic == 'max_expense' %}
+        <p class="sw-meta">{{ report.scope }}</p>
+        {% for row in report.findings %}
+        <dl class="sw-facts" aria-label="最大单笔支出详情"><div><dt>单笔金额</dt><dd>{{ row.amount }}</dd></div><div><dt>账单日期</dt><dd>{{ row.date }}</dd></div><div><dt>支出类目</dt><dd>{{ row.category }}</dd></div></dl>
+        <p><a class="sw-link" href="{% url 'smart_suggestions:workspace_records' item.pk %}" data-evidence-link>查看依据 · 查看原账单 ›</a></p>
+        {% endfor %}
+        {% for note in report.notes %}<p class="sw-notice">{{ note }}</p>{% endfor %}
+    {% elif report.topic == 'expense_ranking' or report.topic == 'expense_category_total' or report.topic == 'expense_comparison' %}
+        <p class="sw-meta">{{ report.scope }}</p>
+        {% if report.topic == 'expense_comparison' %}
+            <p class="sw-muted">对比范围：本期 {{ report.start }} 至 {{ report.end }}；上期 {{ report.prior_start }} 至 {{ report.prior_end }}。</p>
+            <dl class="sw-facts" aria-label="两期支出对比">
+                <div><dt>本期支出 · {{ report.current_count }} 笔</dt><dd>{{ report.amount }}</dd><a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=current">查看本期依据</a></div>
+                <div><dt>上期支出 · {{ report.prior_count }} 笔</dt><dd>{{ report.prior_amount }}</dd><a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=previous">查看上期依据</a></div>
+                {% if report.rate %}<div><dt>变化幅度</dt><dd>{{ report.rate }}</dd></div>{% endif %}
+            </dl>
+        {% else %}
+            {% if report.top %}
+            <dl class="sw-facts" aria-label="排名第一的类目"><div><dt>{{ report.top.label }}支出</dt><dd>{{ report.top.amount }}</dd></div><div><dt>账单笔数</dt><dd>{{ report.top.count }} 笔</dd></div><div><dt>占总支出</dt><dd>{{ report.top.share }}</dd></div></dl>
+            <p><a class="sw-button" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=finding-1">查看依据 · {{ report.top.label }}</a></p>
+            {% endif %}
+            <dl class="sw-facts" aria-label="本期支出详情">
+                <div><dt>本期支出</dt><dd>{{ report.amount }}</dd></div>
+                <div><dt>账单笔数</dt><dd>{{ report.current_count }} 笔</dd></div>
+            </dl>
+            {% if report.findings %}<ul class="sw-history" aria-label="支出类目排行">
+                {% for row in report.findings %}<li class="sw-rank-row"><span>{{ row.title }}{% if row.share %} <small>占比 {{ row.share }}</small>{% endif %}</span><strong>{{ row.evidence }}</strong>{% if row.count %}<a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=finding-{{ forloop.counter }}">查看依据</a>{% endif %}</li>{% endfor %}
+            </ul>{% endif %}
+        {% endif %}
+        {% for note in report.notes %}<p class="sw-notice">{{ note }}</p>{% endfor %}
+        {% if report.count %}<p><a class="sw-link" href="{% url 'smart_suggestions:workspace_records' item.pk %}" data-evidence-link>查看关联账单（{{ report.count }} 笔） ›</a></p>{% endif %}
+    {% elif report.topic == 'income_total' %}
+        <p class="sw-meta">{{ report.scope }}</p>
+        <dl class="sw-facts" aria-label="收入详情"><div><dt>收入总额</dt><dd class="sw-income">{{ report.income }}</dd></div><div><dt>入账笔数</dt><dd>{{ report.count }} 笔</dd></div></dl>
+        {% if report.count %}<p><a class="sw-button" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}">查看依据 · 收入账单</a></p>{% endif %}
+        {% for note in report.notes %}<p class="sw-notice">{{ note }}</p>{% endfor %}
+    {% elif report.topic == 'budget_remaining' %}
+        <p class="sw-meta">{{ report.scope }}</p>
+        {% for row in report.findings %}
+        <article class="sw-finding"><span class="sw-icon sw-warm" aria-hidden="true">¥</span><div class="sw-finding-copy"><h3>{{ row.title }} · 剩余 {{ row.amount }}</h3><p>{{ row.evidence }}</p>{% if row.budget_id in valid_budgets %}<a class="sw-link" href="{% url 'budget:budget_detail' row.budget_id %}">查看预算 ›</a>{% endif %}</div>
+        <a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=finding-{{ forloop.counter }}">查看依据</a></article>
+        {% endfor %}
+        {% for note in report.notes %}<p class="sw-notice">{{ note }}</p>{% endfor %}
+    {% elif report %}
+        <p class="sw-meta">依据：{{ report.count }} 笔收支账单 · {{ report.scope }}</p>
+        <dl class="sw-facts" aria-label="本期收支">
+            <div><dt>本期收入</dt><dd class="sw-income">{{ report.income }}</dd>{% if report.count %}<a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=income">查看依据</a>{% endif %}</div>
+            <div><dt>本期支出</dt><dd>{{ report.expense }}</dd>{% if report.count %}<a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}?scope=expense">查看依据</a>{% endif %}</div>
+            <div><dt>本期结余</dt><dd{% if report.deficit %} class="sw-deficit"{% endif %}>{{ report.balance }}</dd>{% if report.count %}<a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}">查看依据</a>{% endif %}</div>
+        </dl>
+        {% for note in report.notes %}<p class="sw-notice">{{ note }}{% if not report.count %} <a class="sw-link" href="{% url 'ai_assistant:page' %}">去 AI 记账 ›</a>{% endif %}</p>{% endfor %}
+        {% for row in report.findings %}
+            <article class="sw-finding">
+                <span class="sw-icon{% if row.kind == 'budget' %} sw-warm{% endif %}"><i class="fas {% if row.kind == 'budget' %}fa-wallet{% elif row.kind == 'anomaly' %}fa-search{% else %}fa-chart-line{% endif %}" aria-hidden="true"></i></span>
+                <div class="sw-finding-copy"><h3>{{ row.title }}</h3><p>{{ row.evidence }}</p>
+                {% if row.kind == 'budget' %}<progress max="100" value="{{ row.bar }}" aria-label="预算使用进度"></progress>{% endif %}
+                <p class="sw-muted">{{ row.advice }}</p></div>
+                <div class="sw-actions">
+                {% if row.budget_id in valid_budgets %}<a class="sw-link" href="{% url 'budget:budget_detail' row.budget_id %}">查看预算 ›</a>{% endif %}
+                <a class="sw-link" data-evidence-link href="{% url 'smart_suggestions:workspace_records' item.pk %}{% if row.start or row.code %}?scope=finding-{{ forloop.counter }}{% endif %}">查看依据</a>
+                </div>
+            </article>
+        {% endfor %}
+        {% if report.count and report.topic != 'checkup' %}<p><a class="sw-link" href="{% url 'smart_suggestions:workspace_records' item.pk %}" data-evidence-link>查看本期关联账单 ›</a></p>{% endif %}
+        {% if report.filters.budget_period %}<p class="sw-muted">报告预算周期：{{ report.budget_label }}</p>{% endif %}
+    {% else %}
+        <p class="sw-notice">这份历史建议未保存本版统计快照，以下保留当时的原文。{% if item.start_date and item.end_date %} 原范围：{{ item.start_date|date:'Y-m-d' }} 至 {{ item.end_date|date:'Y-m-d' }}。{% endif %}</p>
+        <p class="sw-legacy">{{ item.content }}</p>
+    {% endif %}
+    {% if report.explanation %}<p class="sw-notice"><strong>解读：</strong>{{ report.explanation }}</p>{% endif %}
+    {% if report %}
+    <form class="sw-followups sw-actions" method="post" action="{% url 'smart_suggestions:suggestion_list' %}" data-async-submit>
+        {% csrf_token %}<input type="hidden" name="report_id" value="{{ item.pk }}">
+        {% if report.followups %}<span class="sw-muted">快捷追问</span>{% endif %}
+        {% for action, label in report.followups %}<button class="sw-button" type="submit" name="report_action" value="{{ action }}">{{ label }}</button>{% endfor %}
+        <button class="sw-link" type="submit" name="report_action" value="refresh">按最新数据重算</button>
+    </form>
+    {% endif %}
+    <footer class="sw-report-foot">
+        <span class="sw-muted">生成于 {{ item.created_at|date:'Y-m-d H:i' }}</span>
+        {% if not report or report.count %}
+        <form data-async-submit data-feedback-form data-suggestion="{{ item.pk }}" data-url="{% url 'smart_suggestions:submit_feedback' %}">
+            <div class="sw-actions"><button class="sw-button" type="button" data-helpful>有帮助</button><button class="sw-button" type="button" data-not-helpful aria-expanded="false" aria-controls="sw-feedback-{{ item.pk }}">指出问题</button></div>
+            <div id="sw-feedback-{{ item.pk }}" data-feedback-fields hidden>
+                <label>问题归因 <select name="failure_reason"><option value="">请选择</option>{% for value, label in feedback_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                <label>问题说明 <textarea name="comment" maxlength="500" placeholder="这条建议哪里可以做得更好？"></textarea></label>
+                <button class="sw-button sw-primary" type="submit">提交反馈</button>
+            </div>
+            <span class="sw-muted" role="status" data-result></span>
+        </form>
+        {% endif %}
+    </footer>
+</section>

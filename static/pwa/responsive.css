@@ -1,0 +1,50 @@
+.pwa-offline-banner { margin: 0; padding: .75rem 1rem; color: #513501; background: #fff1cc; }
+.edit-merge { padding: .75rem 1rem; background: #fff1cc; color: #513501; text-align: left; }
+.edit-merge pre { margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+@media (max-width: 768px) {
+    .app-container { width: 100%; min-height: 100vh; height: auto; overflow: visible; }
+    .app-container > .main-content { min-width: 0; height: auto; overflow: visible; }
+    .app-container > .sidebar { flex: 0 0 auto; padding: .75rem 0; }
+    .sidebar-menu-link { min-height: 44px; }
+    header.top-nav { flex-wrap: wrap; gap: .5rem !important; padding: .75rem !important; margin-bottom: .75rem; }
+    header.top-nav .top-nav-left, header.top-nav .top-nav-center { min-width: 0 !important; }
+    header.top-nav .top-nav-center { order: 2; flex: 1 0 100% !important; }
+    header.top-nav .search-box { width: 100%; }
+    header.top-nav .module-search-container { max-width: none; }
+    header.top-nav .greeting h2 { overflow-wrap: anywhere; }
+    .content-container { min-width: 0; padding: .75rem !important; }
+    .dashboard-main-grid > *, .stats-grid > *, .cards-grid > * { min-width: 0; }
+    .qmodal { max-height: calc(100dvh - 1.5rem); overflow: auto; }
+}
+
+@media (max-width: 575px) {
+    .app-container { display: block; }
+    .app-container > .sidebar { width: 100%; padding: .375rem; }
+    .app-container > .sidebar .sidebar-brand { display: none; }
+    .app-container > .sidebar .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: .25rem;
+        margin: 0;
+    }
+    .app-container > .sidebar .sidebar-menu-link { width: 100%; padding: .25rem .125rem; }
+    .app-container > .sidebar .sidebar-menu-link.active::before,
+    .app-container > .sidebar .sidebar-menu-link.active::after { display: none; }
+    header.top-nav .greeting .greeting-text { display: none !important; }
+    .app-container .dashboard-main-grid, .app-container .stats-grid, .app-container .cards-grid { grid-template-columns: minmax(0, 1fr); }
+    .app-container #editForm { grid-template-columns: minmax(0, 1fr) !important; }
+    #editForm input, #editForm select, #editForm textarea { width: 100%; }
+}
+
+@media (max-width: 768px) {
+    .dashboard-container .credit-card::before {
+        top: 0; right: 0; width: 100px; height: 100px; border-radius: 0;
+        background: radial-gradient(circle at 75px 25px, rgb(255 255 255 / 10%) 74px, transparent 75px);
+    }
+    .dashboard-container .credit-card::after { content: none; }
+    .qtoast-container { inset-inline: .75rem; align-items: flex-end; }
+    .qtoast-container .qtoast { min-width: 0; max-width: 100%; transform: translateY(-.5rem); }
+    .qtoast-container .qtoast.show { transform: translateY(0); }
+    .qtoast-container .qtoast-content { min-width: 0; overflow-wrap: anywhere; }
+}

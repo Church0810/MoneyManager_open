@@ -1,0 +1,13 @@
+<article class="answer-card"><h3>{{ question }}</h3><p class="answer-text">{{ answer_text }}</p>
+{% if records_page_url %}<a href="{{ records_page_url }}">核对关联记录与查询口径</a>{% endif %}
+{% if suggestion_id %}
+<details><summary>没用</summary>
+<form class="answer-feedback" action="{% url 'smart_suggestions:submit_feedback' %}" method="post" data-suggestion-id="{{ suggestion_id }}">
+<label>说明 <textarea name="comment" required></textarea></label>
+<label>失败归因 <select name="failure_reason">
+<option value="">暂不标注</option>
+{% for value, label in failure_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+</select></label>
+<button type="submit">提交反馈</button><p role="status"></p>
+</form></details>
+{% endif %}</article>

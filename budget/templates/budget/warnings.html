@@ -1,0 +1,15 @@
+<section class="ui-panel budget-warnings" aria-label="预算额度">
+{% for state in states %}
+  <article data-budget-id="{{ state.budget.id }}" data-usage="{{ state.usage }}" style="border-left:4px solid {{ state.color }};padding:8px">
+    <strong>{{ state.budget.name }}</strong>
+    {% include 'budget/_status_labels.html' %}
+    {% if state.category_missing %}<p>分类已失效，请重新绑定分类。</p>{% endif %}
+    <p>已用 {{ state.actual|floatformat:2 }} / {{ state.budget.amount|floatformat:2 }} 元，使用率 {{ state.usage|floatformat:1 }}%</p>
+    {% if state.warning %}<p>{% if state.usage > 100 %}红色超支标记；超支 {{ state.over|floatformat:2 }} 元{% elif state.usage == 100 %}红色预警：已达预算上限{% else %}橙色预警：已达80%{% endif %}</p>{% endif %}
+    {% if state.expired %}<p>周期已结束，不再重复预警。</p>{% endif %}
+    {% if not state.category_missing %}
+    <a class="ui-action" href="{% url 'analytics:imported_bills' %}?bill_type=expense&amp;review=confirmed&amp;category={{ state.budget.category.code|urlencode }}&amp;start_date={{ state.budget.start_date|date:'Y-m-d' }}&amp;end_date={{ state.budget.end_date|date:'Y-m-d' }}">查看相关支出</a>
+    {% endif %}
+  </article>
+{% empty %}<p>当前无有效预算。</p>{% endfor %}
+</section>

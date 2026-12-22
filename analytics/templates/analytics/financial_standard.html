@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}财务状况评定标准 - 向钱看{% endblock %}
+
+{% block content %}
+    <div class="content-container">
+        <div class="top-nav">
+            <div class="top-nav-left" style="display: flex; align-items: center; gap: 20px;">
+                <a href="javascript:window.history.back()" class="user-account-btn" style="text-decoration: none;">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </a>
+                <div>
+                    <span class="greeting-text">Financial Planning</span>
+                    <h2>财务状况评定标准</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h3>财务状况评定标准说明</h3>
+                <p>财务状况基于储蓄率和负债率两个核心指标综合评定，共分为10个等级：</p>
+                
+                <div class="standard-grid">
+                    <!-- 极佳 -->
+                    <div class="standard-item" style="border-left: 5px solid #43e97b;">
+                        <h4 style="color: #43e97b;">极佳</h4>
+                        <p><strong>储蓄率：</strong>≥ 50%</p>
+                        <p><strong>负债率：</strong>≤ 15%</p>
+                        <p><strong>说明：</strong>财务状况非常健康，储蓄充足，负债极低。</p>
+                    </div>
+                    
+                    <!-- 优秀 -->
+                    <div class="standard-item" style="border-left: 5px solid #66d97e;">
+                        <h4 style="color: #66d97e;">优秀</h4>
+                        <p><strong>储蓄率：</strong>≥ 40%</p>
+                        <p><strong>负债率：</strong>≤ 20%</p>
+                        <p><strong>说明：</strong>财务状况优秀，储蓄良好，负债可控。</p>
+                    </div>
+                    
+                    <!-- 很好 -->
+                    <div class="standard-item" style="border-left: 5px solid #72dd83;">
+                        <h4 style="color: #72dd83;">很好</h4>
+                        <p><strong>储蓄率：</strong>≥ 35%</p>
+                        <p><strong>负债率：</strong>≤ 25%</p>
+                        <p><strong>说明：</strong>财务状况良好，储蓄充足，负债较低。</p>
+                    </div>
+                    
+                    <!-- 良好 -->
+                    <div class="standard-item" style="border-left: 5px solid #72ccff;">
+                        <h4 style="color: #72ccff;">良好</h4>
+                        <p><strong>储蓄率：</strong>≥ 25% 且负债率 ≤ 35%，或储蓄率 ≥ 0% 且负债率 = 0%</p>
+                        <p><strong>说明：</strong>财务状况稳定，储蓄合理，负债可控。</p>
+                    </div>
+                    
+                    <!-- 稳定 -->
+                    <div class="standard-item" style="border-left: 5px solid #9fd3ff;">
+                        <h4 style="color: #9fd3ff;">稳定</h4>
+                        <p><strong>储蓄率：</strong>≥ 15% 且负债率 ≤ 45%，或储蓄率 ≥ -5% 且负债率 = 0%</p>
+                        <p><strong>说明：</strong>财务状况稳定，储蓄基本合理，负债在可接受范围。</p>
+                    </div>
+                    
+                    <!-- 中等 -->
+                    <div class="standard-item" style="border-left: 5px solid #ffd43b;">
+                        <h4 style="color: #ffd43b;">中等</h4>
+                        <p><strong>储蓄率：</strong>≥ 10% 且负债率 ≤ 50%，或储蓄率 ≥ -8% 且负债率 = 0%</p>
+                        <p><strong>说明：</strong>财务状况一般，需要关注储蓄和负债情况。</p>
+                    </div>
+                    
+                    <!-- 尚可 -->
+                    <div class="standard-item" style="border-left: 5px solid #ffde61;">
+                        <h4 style="color: #ffde61;">尚可</h4>
+                        <p><strong>储蓄率：</strong>≥ 5% 且负债率 ≤ 60%，或储蓄率 ≥ -10% 且负债率 = 0%</p>
+                        <p><strong>说明：</strong>财务状况尚可，需要加强储蓄，控制负债。</p>
+                    </div>
+                    
+                    <!-- 一般 -->
+                    <div class="standard-item" style="border-left: 5px solid #ffa500;">
+                        <h4 style="color: #ffa500;">一般</h4>
+                        <p><strong>储蓄率：</strong>≥ 0% 且负债率 ≤ 70%，或储蓄率 ≥ -15% 且负债率 = 0%</p>
+                        <p><strong>说明：</strong>财务状况一般，需要提高储蓄率，降低负债率。</p>
+                    </div>
+                    
+                    <!-- 较差 -->
+                    <div class="standard-item" style="border-left: 5px solid #ff8c42;">
+                        <h4 style="color: #ff8c42;">较差</h4>
+                        <p><strong>储蓄率：</strong>≥ -10% 且负债率 ≤ 80%，或储蓄率 ≥ -20% 且负债率 = 0%</p>
+                        <p><strong>说明：</strong>财务状况较差，储蓄不足，负债较高，需要调整消费习惯。</p>
+                    </div>
+                    
+                    <!-- 很差 -->
+                    <div class="standard-item" style="border-left: 5px solid #fa709a;">
+                        <h4 style="color: #fa709a;">很差</h4>
+                        <p><strong>储蓄率：</strong>&lt; -10% 或负债率 &gt; 80%</p>
+                        <p><strong>说明：</strong>财务状况严重恶化，需要紧急调整财务策略，降低负债，增加储蓄。</p>
+                    </div>
+                </div>
+                
+                <h3>指标计算公式</h3>
+                <div class="formula-section">
+                    <div class="formula-item">
+                        <h4>储蓄率</h4>
+                        <p style="font-family: monospace;">储蓄率 = 储蓄 / (储蓄 + 支出) × 100%</p>
+                        <p><strong>说明：</strong>储蓄 = max(收入 - 支出, 0)</p>
+                    </div>
+                    
+                    <div class="formula-item">
+                        <h4>负债率</h4>
+                        <p style="font-family: monospace;">负债率 = 支出 / (储蓄 + 支出) × 100%</p>
+                        <p><strong>说明：</strong>这里的负债指的是当期支出与收入的比例关系。</p>
+                    </div>
+                </div>
+
+                <div class="case-study-section mt-5">
+                    <h3><i class="fas fa-question-circle"></i> 常见疑问解答</h3>
+                    <div class="case-card">
+                        <h4>Q：为什么我的账户结余是正数，财务状况评级却是“很差”？</h4>
+                        <div class="case-content">
+                            <p>这是用户最常遇到的疑问。<strong>账单结余为正</strong>仅代表您没有产生赤字，但<strong>财务评级</strong>关注的是您的“财务韧性”和“抗风险能力”。</p>
+                            
+                            <div class="case-example">
+                                <h5>典型案例分析：</h5>
+                                <div class="example-box">
+                                    <p><strong>假设场景：</strong>小王本月总收入 10,600 元，总支出 10,228 元。</p>
+                                    <ul>
+                                        <li><strong>账户结余：</strong>+372 元（正数，看起来没亏钱）</li>
+                                        <li><strong>负债率计算：</strong>10,228 / (372 + 10,228) ≈ <strong>96.5%</strong></li>
+                                        <li><strong>储蓄率计算：</strong>372 / (372 + 10,228) ≈ <strong>3.5%</strong></li>
+                                    </ul>
+                                    <p class="result-text"><strong>系统评定：很差 (Very Poor)</strong></p>
+                                </div>
+                            </div>
+                            
+                            <p><strong>原因深度分析：</strong></p>
+                            <p>虽然结余是正数，但 3.5% 的储蓄率意味着您的抗风险能力极低。一旦下个月收入波动或出现一笔几百元的意外支出，您将立刻陷入债务危机。健康的财务评级要求储蓄率至少在 20% 以上，才能应对生活中的不确定性。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        .standard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .standard-item {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+        
+        .formula-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .formula-item {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .case-study-section {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--text-muted);
+        }
+
+        .case-card {
+            background: rgba(67, 24, 255, 0.03);
+            border: 1px solid rgba(67, 24, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .case-card h4 {
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        .example-box {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            border-left: 4px solid var(--danger);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .example-box ul {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+
+        .example-box li {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .result-text {
+            color: var(--danger);
+            font-weight: 700;
+            margin-top: 10px;
+            font-size: 1.1rem;
+        }
+    </style>
+{% endblock %}

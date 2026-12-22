@@ -1,0 +1,22 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.idea/
+.env
+.env.*
+!.env.example
+media/
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.sqlite3
+.coverage
+htmlcov/
+.pytest_cache/
+
+# 本地配置、生成文件和评测输出
+staticfiles/
+.claude/
+eval_reports/

@@ -1,0 +1,533 @@
+<!-- core/templates/core/import_bill.html -->
+{% extends 'base.html' %}
+{% load i18n static %}
+
+{% block title %}导入账单 - 向钱看{% endblock %}
+
+{% block content %}
+{% include "bill_navigation.html" %}
+<div class="content-container">
+    <div class="page-title-section">
+        <div class="breadcrumb-nav">
+            <a href="{% url 'analytics:dashboard' %}" class="back-link">
+                <i class="fas fa-chevron-left"></i> 返回仪表盘
+            </a>
+        </div>
+        <h2 class="main-title">导入账单</h2>
+        <p class="sub-title">支持多种格式的账单导入，快速同步您的财务数据</p>
+    </div>
+
+    <!-- 数据状态概览 -->
+    <div class="system-overview-row">
+        <div class="overview-card">
+            <div class="ov-icon bills"><i class="fas fa-file-invoice-dollar"></i></div>
+            <div class="ov-info">
+                <span class="ov-label">当前账单总量</span>
+                <span class="ov-value">{{ total_bill_count }} <small>条</small></span>
+            </div>
+        </div>
+        <div class="overview-card">
+            <div class="ov-icon time"><i class="fas fa-clock"></i></div>
+            <div class="ov-info">
+                <span class="ov-label">最后操作时间</span>
+                <span class="ov-value">{{ last_import_at }}</span>
+            </div>
+        </div>
+        <div class="overview-card">
+            <div class="ov-icon source"><i class="fas fa-chart-pie"></i></div>
+            <div class="ov-info">
+                <span class="ov-label">主要数据来源</span>
+                <span class="ov-value">{{ top_source }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="import-grid">
+        <!-- 左侧：核心操作区 -->
+        <div class="import-left">
+            <div class="card upload-card">
+                <form method="post" enctype="multipart/form-data" class="upload-form">
+                    {% csrf_token %}
+                    <div class="upload-dropzone" id="dropzone">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <h3>点击或拖拽文件上传</h3>
+                        <p>支持 CSV、XLSX (最大 10MB，支持多文件)</p>
+                        <input type="file" id="fileInput" name="file" accept=".csv,.xlsx" multiple hidden>
+                        <p id="selectedFileName" class="selected-file-name"></p>
+                    </div>
+                    
+                    <div class="action-row">
+                        <button type="submit" class="btn btn-lg" style="background-color: black; color: white; border: none; padding: 12px 25px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
+                        <i class="fas fa-magic"></i> 立即导入
+                    </button>
+                        <a href="{% url 'bills:download_template' %}" class="btn btn-secondary" style="border-radius: 12px; padding: 12px 25px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
+                            <i class="fas fa-download"></i> 标准模板
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card upload-card mt-4">
+                <h3>票据图片导入</h3>
+                <p>单张 JPG 或 PNG，最大 5 MB。图片会发送至视觉识别服务，请先裁去与交易无关的个人信息。</p>
+                <form id="receipt-form" action="{% url 'ai_assistant:receipt' %}" method="post"
+                      enctype="multipart/form-data" data-confirm="{% url 'ai_assistant:confirm' %}"
+                      data-cancel="{% url 'ai_assistant:cancel' %}">
+                    {% csrf_token %}
+                    <label for="receipt-file">选择票据图片</label>
+                    <input id="receipt-file" type="file" name="receipt" accept=".jpg,.jpeg,.png" required>
+                    <img id="receipt-preview" alt="票据图片预览" hidden style="max-width: 100%; max-height: 360px; margin: 12px 0;">
+                    <button type="submit" class="btn btn-secondary">识别票据</button>
+                    <p id="receipt-status" role="status" aria-live="polite"></p>
+                    <div id="receipt-card" hidden>
+                        <div id="receipt-card-details"></div>
+                        <button type="button" id="receipt-confirm" class="btn btn-secondary">确认入账</button>
+                        <button type="button" id="receipt-cancel" class="btn btn-secondary">取消</button>
+                    </div>
+                </form>
+                <script src="{% static 'bills/receipt_import.js' %}" defer></script>
+            </div>
+
+            <!-- 导入报告 -->
+            {% if report %}
+            <div class="card report-card mt-4">
+                <div class="card-header-simple">
+                    <h3><i class="fas fa-clipboard-check"></i> 导入结果</h3>
+                    {% if report.error_count %}
+                    <p>导入失败，本批未写入任何账单。</p>
+                    {% else %}
+                    <p>{% if report.success_count %}账单已入库：{% else %}本次没有新账单入库：{% endif %}新增 {{ report.success_count }}、跳过重复 {{ report.duplicate_count }}、过滤 {{ report.filtered_count }}</p>
+                    {% endif %}
+                    <div class="ui-actions">
+                        {% if report.success_count and report.job_id %}
+                        <a class="ui-action ui-primary" href="{% url 'analytics:imported_bills' %}?import_batch={{ report.job_id }}">查看本次导入账单</a>
+                        <a class="ui-action" href="{% url 'analytics:imported_bills' %}?import_batch={{ report.job_id }}&amp;review=pending">查看本次待复核账单</a>
+                        {% endif %}
+                        <a class="ui-action" href="{% url 'analytics:imported_bills' %}">查看全部账单</a>
+                    </div>
+                    {% if report.success_count %}
+                    <p><span id="import-other-summary">其他类目 {{ report.other_count }} 条，占新增 {{ report.other_percentage }}%</span></p>
+                    {% endif %}
+                    {% if report.job_id %}
+                    <p id="import-classification-status" aria-live="polite"
+                       data-url="{% url 'bills:import_classification_status' report.job_id %}"
+                       data-status="{{ report.status }}">{% if report.status == 'completed' %}分类已完成{% elif report.status == 'completed_errors' %}分类已完成，部分账单需手动选择类目{% elif report.status == 'halted' %}分类已停止，剩余账单需手动选择类目{% elif report.status == 'running' %}正在对剩余账单分类{% else %}关键词分类完成，剩余账单正在排队{% endif %}</p>
+                    <script src="{% static 'bills/import_classification.js' %}" defer></script>
+                    {% endif %}
+                </div>
+                <div class="report-stats">
+                    <div class="stat-box total">
+                        <span class="val">{{ report.total_records }}</span>
+                        <span class="lab">总数</span>
+                    </div>
+                    <div class="stat-box success">
+                        <span class="val">{{ report.success_count }}</span>
+                        <span class="lab">成功</span>
+                    </div>
+                    <div class="stat-box duplicate">
+                        <span class="val">{{ report.duplicate_count }}</span>
+                        <span class="lab">重复</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="val">{{ report.filtered_count }}</span>
+                        <span class="lab">规则过滤</span>
+                    </div>
+                    <div class="stat-box error">
+                        <span class="val">{{ report.error_count }}</span>
+                        <span class="lab">失败</span>
+                    </div>
+                </div>
+                
+                {% if report.filtered_count %}
+                <div class="mt-3">
+                    <h4>规则过滤原因</h4>
+                    <ul>
+                        {% if report.filtered_by_amount %}<li>金额小于或等于 0：{{ report.filtered_by_amount }} 条</li>{% endif %}
+                        {% if report.filtered_by_status %}<li>状态未标为交易成功：{{ report.filtered_by_status }} 条。请核对原文件中的「交易状态」或「当前状态」列，仅成功交易会入账。</li>{% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+                {% if report.duplicate_notice %}<p class="mt-3">{{ report.duplicate_notice }}</p>{% endif %}
+                {% if report.error_count and report.errors %}
+                <div class="error-log mt-3">
+                    <h4>导入失败详情</h4>
+                    <div class="log-container">
+                        {% for error in report.errors %}
+                        <div class="log-item">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="card history-card mt-4">
+                <div class="card-header-simple">
+                    <h3><i class="fas fa-history"></i> 最近导入记录</h3>
+                </div>
+                <div class="history-table-wrapper">
+                    <table class="table-simple">
+                        <thead>
+                            <tr>
+                                <th>来源平台</th>
+                                <th>记录类型</th>
+                                <th>导入数量</th>
+                                <th>操作时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in recent_imports %}
+                            <tr>
+                                <td>
+                                    {% if record.platform == 'mixed' %}
+                                    多平台
+                                    {% elif record.platform == 'wechat' %}
+                                    <span class="badge-wechat"><i class="fab fa-weixin"></i> 微信</span>
+                                    {% elif record.platform == 'alipay' %}
+                                    <span class="badge-alipay"><i class="fab fa-alipay"></i> 支付宝</span>
+                                    {% else %}
+                                    <span class="badge-manual"><i class="fas fa-keyboard"></i> 手动</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="record-type-text">{{ record.type }}</span></td>
+                                <td class="count-cell"><strong>{{ record.total_records }}</strong> 条</td>
+                                <td class="time-cell">{{ record.latest_import|slice:":16" }}</td>
+                                <td>
+                                    {% if record.import_batch or record.bill_id %}
+                                    <button class="btn-icon-delete delete-btn"
+                                            data-import-batch="{{ record.import_batch }}"
+                                            data-bill-id="{{ record.bill_id|default_if_none:'' }}"
+                                            title="删除此记录">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                    {% else %}
+                                    <span>旧批次不支持整批删除，请到账单列表单笔删除</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <div class="empty-state">
+                                        <i class="fas fa-folder-open fa-3x mb-3"></i>
+                                        <p>暂无导入记录</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：指引区 -->
+        <div class="import-right">
+            <div class="card guide-card sticky-card">
+                <div class="card-header-simple">
+                    <h3><i class="fas fa-lightbulb"></i> 导入指南</h3>
+                </div>
+                <div class="tabs-nav">
+                    <button class="tab-btn active" onclick="switchTab('alipay')">支付宝</button>
+                    <button class="tab-btn" onclick="switchTab('wechat')">微信</button>
+                    <button class="tab-btn" onclick="switchTab('manual')">线下/模板</button>
+                </div>
+                
+                <div id="alipay-guide" class="guide-content active">
+                    <div class="platform-header">
+                        <i class="fab fa-alipay alipay-color"></i>
+                        <span>支付宝账单导出步骤</span>
+                    </div>
+                    <ul class="step-list">
+                        <li>打开支付宝 APP，点击 <strong>“我的”</strong></li>
+                        <li>进入 <strong>“账单”</strong>，点击右上角 <strong>“...”</strong></li>
+                        <li>选择 <strong>“开具交易流水证明”</strong></li>
+                        <li>点击 <strong>“用于个人记账”</strong></li>
+                        <li>选择时间范围并填写接收邮箱</li>
+                    </ul>
+                </div>
+
+                <div id="wechat-guide" class="guide-content">
+                    <div class="platform-header">
+                        <i class="fab fa-weixin wechat-color"></i>
+                        <span>微信账单导出步骤</span>
+                    </div>
+                    <ul class="step-list">
+                        <li>打开微信，点击 <strong>“我” - “服务” - “钱包”</strong></li>
+                        <li>点击右上角 <strong>“账单”</strong></li>
+                        <li>点击右上角 <strong>“常见问题” - “下载账单”</strong></li>
+                        <li>选择 <strong>“用于个人对账”</strong></li>
+                        <li>选择时间范围，通过邮箱或直接下载</li>
+                    </ul>
+                </div>
+
+                <div id="manual-guide" class="guide-content">
+                    <div class="platform-header">
+                        <i class="fas fa-file-excel manual-color"></i>
+                        <span>线下数据导入指引</span>
+                    </div>
+                    <p class="guide-desc">对于线下支付或无法自动同步的数据，请使用标准模板：</p>
+                    <ul class="step-list">
+                        <li>点击左侧 <strong>“下载标准模板”</strong> 按钮</li>
+                        <li>按照 Excel 中的列名要求填入数据</li>
+                        <li>日期格式请保持为 <code>YYYY-MM-DD HH:MM:SS</code></li>
+                        <li>保存后重新回到此页面上传即可</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 页面标题与返回键 */
+    .page-title-section {
+        margin-bottom: 30px;
+    }
+
+    .breadcrumb-nav {
+        margin-bottom: 10px;
+    }
+
+    .back-link {
+        color: var(--text-main);
+        text-decoration: none;
+        font-size: 1rem;
+        font-weight: 600;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .back-link:hover {
+        color: var(--secondary-blue);
+        transform: translateX(-3px);
+    }
+
+    /* 容器布局：左大右小，更协调 */
+    .import-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+        gap: 30px;
+        align-items: start;
+    }
+
+    @media (max-width: 1200px) {
+        .import-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* 紧凑的上传区域 */
+    .upload-dropzone {
+        border: 2px dashed var(--text-muted);
+        border-radius: var(--border-radius-lg);
+        padding: 40px 20px; /* 减少垂直 padding */
+        text-align: center;
+        background: var(--bg-color);
+        transition: var(--transition);
+        cursor: pointer;
+        margin-bottom: 25px;
+    }
+
+    /* 指引卡片固定 */
+    .sticky-card {
+        position: sticky;
+        top: 100px;
+    }
+
+    /* 历史记录美化 */
+    .history-table-wrapper {
+        margin-top: 10px;
+    }
+
+    .record-type-text {
+        font-size: 13px;
+        color: var(--secondary-blue);
+    }
+
+    .count-cell strong {
+        color: var(--primary-blue);
+    }
+
+    .empty-state {
+        color: var(--text-muted);
+    }
+
+    /* 其余样式保持系统主调 */
+    .main-title { color: var(--text-main); font-weight: 700; font-size: 28px; margin-bottom: 5px; }
+    .sub-title { color: var(--secondary-blue); font-size: 14px; }
+
+    /* 系统概览卡片 */
+    .system-overview-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .overview-card {
+        background: var(--card-bg);
+        border-radius: var(--border-radius-lg);
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--text-muted);
+    }
+
+    .ov-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .ov-icon.bills { background: rgba(67, 24, 255, 0.1); color: var(--primary-blue); }
+    .ov-icon.time { background: rgba(5, 205, 153, 0.1); color: var(--success); }
+    .ov-icon.source { background: rgba(255, 181, 71, 0.1); color: var(--warning); }
+
+    .ov-info { display: flex; flex-direction: column; }
+    .ov-label { font-size: 12px; color: var(--secondary-blue); font-weight: 600; margin-bottom: 2px; }
+    .ov-value { font-size: 18px; color: var(--text-main); font-weight: 700; }
+    .ov-value small { font-size: 12px; font-weight: 400; margin-left: 2px; }
+
+    @media (max-width: 768px) {
+        .system-overview-row { grid-template-columns: minmax(0, 1fr); }
+        .import-grid .action-row, .import-grid .tabs-nav { flex-wrap: wrap; }
+        #receipt-file { max-width: 100%; }
+    }
+
+    .upload-icon { font-size: 48px; color: var(--primary-blue); margin-bottom: 15px; }
+    .upload-dropzone h3 { color: var(--text-main); font-size: 18px; margin-bottom: 8px; }
+    .selected-file-name { margin-top: 15px; font-weight: 600; color: var(--primary-blue); }
+    .action-row { display: flex; gap: 15px; justify-content: center; }
+    
+    .report-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 12px; margin-top: 15px; }
+    .stat-box { padding: 15px; border-radius: var(--border-radius-lg); text-align: center; background: var(--bg-color); }
+    .stat-box .val { display: block; font-size: 20px; font-weight: 700; color: var(--text-main); }
+    .stat-box .lab { font-size: 12px; color: var(--secondary-blue); }
+    .stat-box.success .val { color: var(--success); }
+    .stat-box.duplicate .val { color: var(--warning); }
+    .stat-box.error .val { color: var(--danger); }
+
+    .tabs-nav { display: flex; border-bottom: 1px solid var(--text-muted); margin-bottom: 20px; gap: 20px; }
+    .tab-btn { background: none; border: none; padding: 10px 5px; color: var(--secondary-blue); font-weight: 600; font-size: 14px; cursor: pointer; position: relative; }
+    .tab-btn.active { color: var(--primary-blue); }
+    .tab-btn.active::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background: var(--primary-blue); }
+    .guide-content { display: none; }
+    .guide-content.active { display: block; animation: fadeIn 0.3s ease; }
+    .platform-header { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; font-weight: 700; color: var(--text-main); }
+    .alipay-color { color: var(--primary-blue); }
+    .wechat-color { color: var(--success); }
+    .manual-color { color: var(--secondary-blue); }
+    .step-list { padding-left: 20px; color: var(--secondary-blue); font-size: 14px; }
+    .step-list li { margin-bottom: 12px; line-height: 1.4; }
+
+    .table-simple { width: 100%; border-collapse: collapse; }
+    .table-simple th { text-align: left; color: var(--secondary-blue); font-size: 12px; padding: 12px 10px; border-bottom: 1px solid var(--text-muted); }
+    .table-simple td { padding: 15px 10px; border-bottom: 1px solid var(--text-muted); font-size: 14px; color: var(--text-main); }
+    .time-cell { color: var(--secondary-blue); font-size: 12px; }
+    
+    .badge-wechat { background: rgba(5, 205, 153, 0.1); color: var(--success); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .badge-alipay { background: rgba(67, 24, 255, 0.1); color: var(--primary-blue); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+    .badge-manual { background: rgba(163, 174, 208, 0.1); color: var(--secondary-blue); padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+
+    .btn-icon-delete { background: none; border: none; color: var(--text-muted); cursor: pointer; transition: 0.2s; font-size: 16px; }
+    .btn-icon-delete:hover { color: var(--danger); transform: scale(1.1); }
+    .card-header-simple h3 { font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 15px; }
+    
+    .log-container { max-height: 150px; overflow-y: auto; background: rgba(238, 93, 80, 0.1); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--danger); }
+</style>
+
+<script>
+    function switchTab(target) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.guide-content').forEach(c => c.classList.remove('active'));
+        
+        event.currentTarget.classList.add('active');
+        document.getElementById(target + '-guide').classList.add('active');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileNameDisplay = document.getElementById('selectedFileName');
+
+        dropzone.addEventListener('click', () => fileInput.click());
+
+        dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.style.borderColor = 'var(--primary-blue)';
+        });
+
+        dropzone.addEventListener('dragleave', () => {
+            dropzone.style.borderColor = '#E0E5F2';
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                // 触发 change 事件以复用显示逻辑
+                fileInput.dispatchEvent(new Event('change'));
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                if (fileInput.files.length === 1) {
+                    fileNameDisplay.textContent = "已选择: " + fileInput.files[0].name;
+                } else {
+                    fileNameDisplay.textContent = `已选择 ${fileInput.files.length} 个文件`;
+                    // 额外在标题显示具体文件名列表
+                    let names = Array.from(fileInput.files).map(f => f.name).join(', ');
+                    fileNameDisplay.title = names;
+                }
+            }
+        });
+
+        // 绑定删除逻辑
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.onclick = async function() {
+                const { importBatch, billId } = this.dataset;
+                const confirmed = await QConfirm.show({
+                    title: billId ? '删除手工账单' : '删除导入批次',
+                    message: billId ? '确定删除这笔手工账单吗？' : '确定删除此批次的所有账单吗？',
+                    type: 'danger',
+                    confirmText: '确定删除',
+                    cancelText: '取消'
+                });
+                if (!confirmed) return;
+                try {
+                    const response = await fetch('{% url "bills:delete_import_batch" %}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'
+                        },
+                        body: JSON.stringify(billId ? {bill_id: billId} : {import_batch: importBatch})
+                    });
+                    const result = await response.json();
+                    if (response.ok && Number.isInteger(result.deleted_count)) {
+                        location.reload();
+                    } else {
+                        QAlert(result.message || '删除失败，请稍后再试。', 'error');
+                    }
+                } catch (error) {
+                    QAlert('删除失败，请稍后再试。', 'error');
+                }
+            };
+        });
+    });
+</script>
+{% endblock %}

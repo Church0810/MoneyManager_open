@@ -1,0 +1,7 @@
+{% if date_filter.errors %}
+<div class="ui-panel" role="alert" style="margin: 1rem 0;">
+    <strong>请更正日期筛选后再查看结果。</strong>
+    {% for errors in date_filter.errors.values %}{{ errors }}{% endfor %}
+    <a href="{{ date_reset_url }}{{ date_reset_query|default:'' }}">重置日期筛选</a>
+</div>
+{% endif %}

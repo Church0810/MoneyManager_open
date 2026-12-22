@@ -1,0 +1,64 @@
+.ui-panel {
+  padding: 1rem;
+  margin-block-end: 1rem;
+  border: 1px solid var(--border-color, #c8d2e3);
+  border-radius: .75rem;
+  background: var(--card-bg, #fff);
+  overflow-wrap: anywhere;
+}
+.ui-actions, .budget-status-labels { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+.ui-actions[hidden], .assistant-page [hidden] { display: none !important; }
+.ui-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .45rem .8rem;
+  border: 1px solid var(--primary-blue, #3624ba);
+  border-radius: .5rem;
+  background: var(--card-bg, #fff);
+  color: var(--text-main, #17223e);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.ui-action:hover { text-decoration: underline; }
+.ui-primary, .ui-action[aria-current] { background: var(--primary-blue, #3624ba); color: #fff; }
+.ui-action.ui-danger { background: #a62331; color: #fff; border-color: #a62331; }
+.ui-action:disabled { opacity: .65; cursor: wait; }
+.ui-danger-area { border-inline-start: .25rem solid #a62331; }
+.ui-dialog {
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  border-radius: .75rem;
+  border: 1px solid var(--border-color, #c8d2e3);
+  background: var(--card-bg, #fff);
+  color: var(--text-main, #17223e);
+}
+.ui-dialog::backdrop { background: rgb(16 28 50 / 65%); }
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #4268dc !important;
+  outline-offset: 2px;
+}
+.bills-empty { text-align: center; padding: clamp(1rem, 5vw, 3rem); }
+.bills-empty .ui-actions { justify-content: center; }
+.assistant-modes, #record-next { margin-block: .75rem; }
+.bills-table tr:target { outline: 2px solid var(--primary-blue, #3624ba); outline-offset: -3px; }
+@media (max-width: 599px) {
+  .bills-table { display: block; min-width: 0; }
+  .bills-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bills-table tbody { display: grid; gap: .75rem; }
+  .bills-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .25rem .5rem;
+    padding: .65rem; border: 1px solid var(--border-color, #c8d2e3); border-radius: .6rem; }
+  .bills-table tbody td { min-width: 0; padding: .25rem; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .bills-table tbody td[data-col="金额"] { grid-column: 1; grid-row: 1; }
+  .bills-table tbody td[data-col="类目"] { grid-column: 2; grid-row: 1; }
+  .bills-table tbody td:is([data-col="交易对方与商品"], [data-col="操作"]) { grid-column: 1 / -1; }
+  .bills-table tbody td[data-col="操作"] button { min-height: 44px; min-width: 44px; }
+}
+.ui-confirm-shell:not([open]) { display: none !important; }
+.ui-confirm-shell[open] { margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; }

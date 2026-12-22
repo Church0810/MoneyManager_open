@@ -1,0 +1,1204 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}财务仪表盘 - 向钱看{% endblock %}
+
+{% block content %}
+    <div class="dashboard-container">
+        <!-- 页面标题 -->
+        <h1 class="dashboard-title">财务仪表盘</h1>
+        
+        <!-- 欢迎信息 -->
+        <div class="welcome-section">
+            <h2>欢迎回来，{{ user.username }}！</h2>
+            <p>今天是 {{ today }}，以下是您的财务概览</p>
+        </div>
+        
+        <!-- 财务健康度评分 -->
+        <div class="health-score-section">
+            <div class="health-score-card">
+                <h3>财务健康度</h3>
+                <div class="score-container">
+                    <div class="score-circle" data-score="{{ health_score }}">
+                        <div class="score-inner">
+                            <span class="score-value">{{ health_score }}</span>
+                            <span class="score-label">分</span>
+                        </div>
+                    </div>
+                    <div class="score-details">
+                        <p class="score-description">{{ health_score_description }}</p>
+                        <div class="score-trend">
+                            {% if health_score_change > 0 %}
+                            <i class="fas fa-arrow-up"></i>
+                            <span>较上月提升 {{ health_score_change_magnitude|floatformat:"0" }} 分</span>
+                            {% elif health_score_change < 0 %}
+                            <i class="fas fa-arrow-down"></i>
+                            <span>较上月下降 {{ health_score_change_magnitude|floatformat:"0" }} 分</span>
+                            {% else %}
+                            <span>与上月持平</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 财务性格分析 -->
+        <div class="personality-section">
+            <div class="personality-card" style="background: linear-gradient(135deg, {{ financial_personality.color }} 0%, rgba(255,255,255,0.2) 100%);">
+                <h3>你的财务性格</h3>
+                <div class="personality-content">
+                    <div class="personality-header">
+                        <div class="personality-icon" style="color: {{ financial_personality.color }};">
+                            <i class="{{ financial_personality.icon }} fa-3x"></i>
+                        </div>
+                        <div class="personality-info">
+                            <h4>{{ financial_personality.name }}</h4>
+                            <p class="personality-description">{{ financial_personality.description }}</p>
+                        </div>
+                    </div>
+                    <div class="personality-details">
+                        <div class="personality-strengths">
+                            <h5><i class="fas fa-thumbs-up"></i> 优势</h5>
+                            <ul>
+                                {% for strength in financial_personality.strengths %}
+                                <li>{{ strength }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        <div class="personality-improvements">
+                            <h5><i class="fas fa-lightbulb"></i> 改进建议</h5>
+                            <ul>
+                                {% for improvement in financial_personality.improvements %}
+                                <li>{{ improvement }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 核心数据卡片 -->
+        <div class="stats-grid">
+            <div class="stat-card income-card">
+                <div class="stat-icon">
+                    <i class="fas fa-arrow-down"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>本月收入</h4>
+                    <div class="stat-value">¥{{ monthly_income }}</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-arrow-up"></i> 较上月 +{{ monthly_income_change }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stat-card expense-card">
+                <div class="stat-icon">
+                    <i class="fas fa-arrow-up"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>本月支出</h4>
+                    <div class="stat-value">¥{{ monthly_expense }}</div>
+                    <div class="stat-change negative">
+                        <i class="fas fa-arrow-down"></i> 较上月 -{{ monthly_expense_change }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stat-card savings-card">
+                <div class="stat-icon">
+                    <i class="fas fa-piggy-bank"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>本月结余</h4>
+                    <div class="stat-value">¥{{ monthly_savings }}</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-arrow-up"></i> 较上月 +{{ monthly_savings_change }}%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stat-card budget-card">
+                <div class="stat-icon">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>预算使用率</h4>
+                    <div class="stat-value">{% if budget_usage is None %}未设置预算{% else %}{{ budget_usage|floatformat:1 }}%{% endif %}</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ budget_progress|floatformat:1 }}%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 成就进度卡片 -->
+            <div class="stat-card achievements-card">
+                <div class="stat-icon">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <div class="stat-content">
+                    <h4>成就进度</h4>
+                    <div class="stat-value">{{ financial_achievements.unlocked_count }} / {{ financial_achievements.total }}</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {% widthratio financial_achievements.unlocked_count financial_achievements.total 100 %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 财务成就展示 -->
+        <div class="dashboard-section">
+            <h3><i class="fas fa-trophy"></i> 财务成就</h3>
+            <div class="achievements-container">
+                <h4>已解锁成就</h4>
+                <div class="achievements-grid unlocked-achievements">
+                    {% for achievement in financial_achievements.unlocked %}
+                    <div class="achievement-card unlocked" style="background: linear-gradient(135deg, {{ achievement.color }} 0%, rgba(255,255,255,0.2) 100%);">
+                        <div class="achievement-icon">
+                            <i class="{{ achievement.icon }} fa-3x"></i>
+                        </div>
+                        <h5>{{ achievement.name }}</h5>
+                        <p class="achievement-description">{{ achievement.description }}</p>
+                    </div>
+                    {% empty %}
+                    <div class="no-achievements">
+                        <i class="fas fa-trophy"></i>
+                        <p>还没有解锁任何成就，继续努力吧！</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <h4 style="margin-top: 30px;">待解锁成就</h4>
+                <div class="achievements-grid locked-achievements">
+                    {% for achievement in financial_achievements.locked %}
+                    <div class="achievement-card locked">
+                        <div class="achievement-icon locked">
+                            <i class="{{ achievement.icon }} fa-3x"></i>
+                        </div>
+                        <h5>{{ achievement.name }}</h5>
+                        <p class="achievement-description">{{ achievement.description }}</p>
+                        <span class="lock-icon">
+                            <i class="fas fa-lock"></i>
+                        </span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- 双列布局 -->
+        <div class="dashboard-grid">
+            <!-- 左侧：消费趋势 -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-chart-line"></i> 近期消费趋势</h3>
+                <div class="chart-container">
+                    <canvas id="expenseTrendChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- 右侧：消费分类 -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-chart-pie"></i> 本月消费分类</h3>
+                <div class="chart-container">
+                    <canvas id="expenseCategoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 快速操作与提醒 -->
+        <div class="dashboard-grid">
+            <!-- 左侧：快速操作 -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-bolt"></i> 快速操作</h3>
+                <div class="quick-actions">
+                    <a href="{% url 'bills:manual_entry' %}" class="action-card">
+                        <div class="action-icon">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>添加账单</h4>
+                            <p>手动记录一笔新账单</p>
+                        </div>
+                    </a>
+                    
+                    <a href="{% url 'bills:import_bill' %}" class="action-card">
+                        <div class="action-icon">
+                            <i class="fas fa-file-import"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>导入账单</h4>
+                            <p>批量导入支付宝/微信账单</p>
+                        </div>
+                    </a>
+                    
+                    <a href="{% url 'budget:budget_create' %}" class="action-card">
+                        <div class="action-icon">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>设置预算</h4>
+                            <p>为下月设置消费预算</p>
+                        </div>
+                    </a>
+                    
+                    <a href="{% url 'notes:note_list' %}" class="action-card">
+                        <div class="action-icon">
+                            <i class="fas fa-sticky-note"></i>
+                        </div>
+                        <div class="action-content">
+                            <h4>财务笔记</h4>
+                            <p>记录财务相关笔记</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- 右侧：智能提醒 -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-bell"></i> 智能提醒</h3>
+                <div class="reminders-list">
+                    {% for reminder in reminders %}
+                    <div class="reminder-item {{ reminder.level }}">
+                        <div class="reminder-icon">
+                            <i class="{{ reminder.icon }}"></i>
+                        </div>
+                        <div class="reminder-content">
+                            <h4>{{ reminder.title }}</h4>
+                            <p>{{ reminder.description }}</p>
+                        </div>
+                        {% if reminder.time %}
+                        <div class="reminder-time">{{ reminder.time }}</div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="no-reminders">
+                        <i class="fas fa-check-circle"></i>
+                        <p>暂无提醒，财务状况良好！</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI智能省钱建议 -->
+        <div class="dashboard-section">
+            <h3><i class="fas fa-lightbulb"></i> AI智能省钱建议</h3>
+            <div class="suggestions-container">
+                {% for suggestion in smart_savings_suggestions %}
+                <div class="suggestion-card" style="border-left: 5px solid {{ suggestion.color }};">
+                    <div class="suggestion-header">
+                        <div class="suggestion-icon" style="color: {{ suggestion.color }};">
+                            <i class="{{ suggestion.icon }} fa-2x"></i>
+                        </div>
+                        <div class="suggestion-info">
+                            <h4>{{ suggestion.title }}</h4>
+                            <span class="suggestion-priority {{ suggestion.priority }}">
+                                {{ suggestion.priority|title }} 优先级
+                            </span>
+                        </div>
+                    </div>
+                    <div class="suggestion-description">
+                        {{ suggestion.description }}
+                    </div>
+                    <div class="suggestion-action">
+                            <button class="btn btn-sm" style="background: {{ suggestion.color }}; color: white;">
+                                <i class="fas fa-check"></i> 已采纳
+                            </button>
+                        </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- 财务目标进度 -->
+        <div class="dashboard-section goals-section">
+            <h3><i class="fas fa-bullseye"></i> 财务目标进度</h3>
+            <div class="goals-container">
+                {% for goal in financial_goals %}
+                <div class="goal-card">
+                    <div class="goal-header">
+                        <h4>{{ goal.name }}</h4>
+                        <span class="goal-amount">¥{{ goal.current }} / ¥{{ goal.target }}</span>
+                    </div>
+                    <div class="goal-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ goal.progress }}%"></div>
+                        </div>
+                        <span class="progress-text">{{ goal.progress }}%</span>
+                    </div>
+                    <div class="goal-details">
+                        <span class="goal-deadline">截止日期：{{ goal.deadline }}</span>
+                        <span class="goal-status {{ goal.status }}">{{ goal.status_text }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="no-goals">
+                        <i class="fas fa-lightbulb"></i>
+                        <p>财务目标功能暂未开放</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_css %}
+    <style>
+        /* 仪表盘容器 */
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 页面标题 */
+        .dashboard-title {
+            text-align: center;
+            font-size: 2.5rem;
+            color: var(--text-light);
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* 欢迎信息 */
+        .welcome-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .welcome-section h2 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+        
+        /* 财务健康度评分 */
+        .health-score-section {
+            margin-bottom: 30px;
+        }
+        
+        .health-score-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .health-score-card h3 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+        }
+        
+        .score-circle {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+        
+        .score-inner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        
+        .score-value {
+            display: block;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+        
+        .score-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .score-details {
+            flex: 1;
+        }
+        
+        .score-description {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .score-trend {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 1rem;
+        }
+        
+        /* 财务性格分析 */
+        .personality-section {
+            margin-bottom: 30px;
+        }
+        
+        .personality-card {
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .personality-card h3 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+        
+        .personality-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .personality-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .personality-icon {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 50%;
+        }
+        
+        .personality-info h4 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        .personality-description {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .personality-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .personality-strengths, .personality-improvements {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .personality-strengths h5, .personality-improvements h5 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .personality-strengths ul, .personality-improvements ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .personality-strengths li, .personality-improvements li {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+        }
+        
+        .personality-strengths li::before, .personality-improvements li::before {
+            content: "✓";
+            font-weight: bold;
+        }
+        
+        /* 响应式设计 - 财务性格分析 */
+        @media (max-width: 768px) {
+            .personality-header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .personality-details {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* AI智能省钱建议 */
+        .suggestions-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+            gap: 20px;
+        }
+        
+        .suggestion-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .suggestion-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .suggestion-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .suggestion-icon {
+            background: rgba(0, 0, 0, 0.05);
+            padding: 15px;
+            border-radius: 50%;
+        }
+        
+        .suggestion-info h4 {
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+        }
+        
+        .suggestion-priority {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+        
+        .suggestion-priority.high {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .suggestion-priority.medium {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+        
+        .suggestion-description {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .suggestion-action {
+            text-align: right;
+        }
+        
+        /* 响应式设计 - AI智能省钱建议 */
+        @media (max-width: 768px) {
+            .suggestions-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 成就卡片样式 */
+        .achievements-card {
+            border-left-color: #ffc107;
+        }
+        
+        .achievements-card .stat-icon {
+            color: #ffc107;
+        }
+        
+        /* 成就展示区域 */
+        .achievements-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+            gap: 20px;
+        }
+        
+        .achievement-card {
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .achievement-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .achievement-card.locked {
+            background: #e9ecef;
+            color: #6c757d;
+            opacity: 0.7;
+        }
+        
+        .achievement-card.locked .achievement-icon {
+            opacity: 0.5;
+        }
+        
+        .achievement-icon {
+            margin-bottom: 15px;
+        }
+        
+        .achievement-icon.locked {
+            filter: grayscale(100%);
+        }
+        
+        .achievement-card h5 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+        
+        .achievement-description {
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+        
+        .unlocked-date {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        .lock-icon {
+            font-size: 2rem;
+            opacity: 0.5;
+            margin-top: 10px;
+        }
+        
+        .no-achievements {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+        
+        .no-achievements i {
+            font-size: 3rem;
+            color: #ffc107;
+            margin-bottom: 15px;
+        }
+        
+        /* 响应式设计 - 成就展示 */
+        @media (max-width: 768px) {
+            .achievements-grid {
+                grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+            }
+        }
+        
+        /* 统计卡片网格 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-left: 5px solid var(--primary-color);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .income-card {
+            border-left-color: #28a745;
+        }
+        
+        .expense-card {
+            border-left-color: #dc3545;
+        }
+        
+        .savings-card {
+            border-left-color: #17a2b8;
+        }
+        
+        .budget-card {
+            border-left-color: #ffc107;
+        }
+        
+        .stat-icon {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+        
+        .income-card .stat-icon {
+            color: #28a745;
+        }
+        
+        .expense-card .stat-icon {
+            color: #dc3545;
+        }
+        
+        .savings-card .stat-icon {
+            color: #17a2b8;
+        }
+        
+        .budget-card .stat-icon {
+            color: #ffc107;
+        }
+        
+        .stat-content h4 {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+        
+        .stat-change {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .stat-change.positive {
+            color: #28a745;
+        }
+        
+        .stat-change.negative {
+            color: #dc3545;
+        }
+        
+        /* 仪表盘网格 */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        /* 仪表盘区块 */
+        .dashboard-section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard-section h3 {
+            color: var(--text-light);
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* 图表容器 */
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+        
+        /* 快速操作 */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .action-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        
+        .action-card:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .action-icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        
+        .action-card:hover .action-icon {
+            color: white;
+        }
+        
+        .action-content h4 {
+            margin-bottom: 5px;
+            font-size: 1.1rem;
+        }
+        
+        .action-content p {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* 提醒列表 */
+        .reminders-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .reminder-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .reminder-item.warning {
+            border-left-color: #ffc107;
+        }
+        
+        .reminder-item.danger {
+            border-left-color: #dc3545;
+        }
+        
+        .reminder-item.success {
+            border-left-color: #28a745;
+        }
+        
+        .reminder-icon {
+            font-size: 1.5rem;
+            color: #ffc107;
+            margin-top: 2px;
+        }
+        
+        .reminder-item.warning .reminder-icon {
+            color: #ffc107;
+        }
+        
+        .reminder-item.danger .reminder-icon {
+            color: #dc3545;
+        }
+        
+        .reminder-item.success .reminder-icon {
+            color: #28a745;
+        }
+        
+        .reminder-content h4 {
+            margin-bottom: 5px;
+            font-size: 1rem;
+        }
+        
+        .reminder-content p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+        
+        .reminder-time {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-left: auto;
+        }
+        
+        .no-reminders {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .no-reminders i {
+            font-size: 3rem;
+            color: #28a745;
+            margin-bottom: 15px;
+        }
+        
+        /* 财务目标 */
+        .goals-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+            gap: 20px;
+        }
+        
+        .goal-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .goal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .goal-header h4 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+        
+        .goal-amount {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .goal-progress {
+            margin-bottom: 15px;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-text {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--primary-color);
+        }
+        
+        .goal-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        
+        .goal-status {
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        
+        .goal-status.on-track {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .goal-status.at-risk {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .goal-status.off-track {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .no-goals {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .no-goals i {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+        
+        .no-goals p {
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 992px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .score-container {
+                flex-direction: column;
+                text-align: center;
+                gap: 20px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-container { padding: .75rem; overflow-wrap: anywhere; }
+            .dashboard-grid, .stats-grid, .quick-actions { grid-template-columns: minmax(0, 1fr); }
+            .goal-header, .goal-details { flex-wrap: wrap; gap: .375rem; }
+        }
+    </style>
+{% endblock %}
+
+{% block extra_js %}
+    
+    
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化财务健康度评分圆环
+            initHealthScore();
+            
+            // 初始化消费趋势图表
+            initExpenseTrendChart();
+            
+            // 初始化消费分类图表
+            initExpenseCategoryChart();
+        });
+        
+        // 初始化财务健康度评分圆环
+        function initHealthScore() {
+            const scoreCircle = document.querySelector('.score-circle');
+            const score = scoreCircle.dataset.score;
+            
+            // 创建SVG圆环
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '150');
+            svg.setAttribute('height', '150');
+            svg.setAttribute('viewBox', '0 0 150 150');
+            
+            // 背景圆环
+            const backgroundCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            backgroundCircle.setAttribute('cx', '75');
+            backgroundCircle.setAttribute('cy', '75');
+            backgroundCircle.setAttribute('r', '65');
+            backgroundCircle.setAttribute('fill', 'none');
+            backgroundCircle.setAttribute('stroke', 'rgba(255, 255, 255, 0.2)');
+            backgroundCircle.setAttribute('stroke-width', '15');
+            
+            // 进度圆环
+            const circumference = 2 * Math.PI * 65;
+            const progress = (score / 100) * circumference;
+            
+            const progressCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            progressCircle.setAttribute('cx', '75');
+            progressCircle.setAttribute('cy', '75');
+            progressCircle.setAttribute('r', '65');
+            progressCircle.setAttribute('fill', 'none');
+            progressCircle.setAttribute('stroke', 'white');
+            progressCircle.setAttribute('stroke-width', '15');
+            progressCircle.setAttribute('stroke-linecap', 'round');
+            progressCircle.setAttribute('stroke-dasharray', `${circumference} ${circumference}`);
+            progressCircle.setAttribute('stroke-dashoffset', circumference - progress);
+            progressCircle.setAttribute('transform', 'rotate(-90 75 75)');
+            
+            svg.appendChild(backgroundCircle);
+            svg.appendChild(progressCircle);
+            scoreCircle.appendChild(svg);
+        }
+        
+        // 初始化消费趋势图表
+        function initExpenseTrendChart() {
+            const ctx = document.getElementById('expenseTrendChart').getContext('2d');
+            
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['{% trans "1月" %}', '{% trans "2月" %}', '{% trans "3月" %}', '{% trans "4月" %}', '{% trans "5月" %}', '{% trans "6月" %}'],
+                    datasets: [{
+                        label: '{% trans "支出" %}',
+                        data: [3200, 3800, 3500, 4200, 3900, 4500],
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '{% trans "收入" %}',
+                        data: [8000, 8200, 8500, 8800, 9000, 9200],
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '¥' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 初始化消费分类图表
+        function initExpenseCategoryChart() {
+            const ctx = document.getElementById('expenseCategoryChart').getContext('2d');
+            
+            const chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['{% trans "餐饮" %}', '{% trans "交通" %}', '{% trans "购物" %}', '{% trans "娱乐" %}', '{% trans "房租" %}', '{% trans "其他" %}'],
+                    datasets: [{
+                        data: [1200, 800, 1500, 600, 2000, 400],
+                        backgroundColor: [
+                            '#FF6B6B',
+                            '#4ECDC4',
+                            '#45B7D1',
+                            '#96CEB4',
+                            '#FFEAA7',
+                            '#DDA0DD'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+        }
+    </script>
+{% endblock %}

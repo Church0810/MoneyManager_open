@@ -1,0 +1,8 @@
+{% for card in cards %}<article class="confirmation-card" data-card-id="{{ card.card_id }}">
+<h2>请核对后确认</h2><dl>
+<dt>金额</dt><dd>{{ card.fields.amount }}</dd><dt>类目</dt><dd data-code="{{ card.fields.category_code }}">{{ card.category_label }}</dd>
+<dt>日期</dt><dd>{{ card.fields.trade_time }}</dd><dt>方向</dt><dd data-code="{{ card.fields.bill_type }}">{{ card.direction_label }}</dd>
+{% if card.merchant %}<dt>商户</dt><dd>{{ card.merchant }}</dd>{% endif %}
+<dt>备注</dt><dd>{{ card.fields.note }}</dd><dt>置信度</dt><dd>{{ card.fields.confidence|default_if_none:"未提供" }}</dd></dl>
+<p>{{ card.reason }}</p>{% if card.fields.bill_type == 'neutral' %}<strong>不计入本月支出</strong>{% endif %}
+{% if card.missing_fields %}<p>{{ card.followup }}</p>{% endif %}</article>{% endfor %}

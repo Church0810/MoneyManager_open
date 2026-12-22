@@ -1,0 +1,852 @@
+{% extends 'base.html' %}
+
+
+{% block title %}账单明细 - 向钱看{% endblock %}
+
+{% block extra_css %}
+    <style>
+        /* 统计分析页面样式 */
+        .analytics-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* 导航菜单 */
+        .analytics-nav {
+            background: #fff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .analytics-nav-item {
+            background: #F4F7FE;
+            border: 1px solid transparent;
+            border-radius: 25px;
+            padding: 10px 20px;
+            color: #707EAE;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .analytics-nav-item:hover, .analytics-nav-item.active {
+            background: #fff;
+            color: var(--primary-blue);
+            border-color: var(--primary-blue);
+            box-shadow: 0 4px 12px rgba(67, 24, 255, 0.1);
+        }
+        
+        /* 筛选器栏 */
+        .filter-section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .filter-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            align-items: flex-end;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .filter-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #2B3674;
+            margin-left: 5px;
+        }
+        
+        .filter-input {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 1px solid #E0E5F2;
+            background: #F4F7FE;
+            color: #2B3674;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-input:focus {
+            border-color: var(--primary-blue);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(67, 24, 255, 0.1);
+        }
+        
+        .btn-filter {
+            background: var(--primary-blue);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-filter:hover {
+            background: #3311db;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(67, 24, 255, 0.2);
+        }
+        
+        .btn-reset {
+            background: #F4F7FE;
+            color: #2B3674;
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-align: center;
+        }
+        
+        .btn-reset:hover {
+            background: #E0E5F2;
+        }
+
+        /* 表格容器 */
+        .bills-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .bills-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .bills-title {
+            color: #2B3674;
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .bills-table-wrapper {
+            overflow-x: auto;
+        }
+        
+        .bills-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+        
+        .bills-table th {
+            padding: 15px;
+            text-align: left;
+            background: #F4F7FE;
+            color: #A3AED0;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #E0E5F2;
+        }
+        
+        .bills-table td {
+            padding: 15px;
+            color: #2B3674;
+            border-bottom: 1px solid #F4F7FE;
+            vertical-align: middle;
+        }
+        
+        .bills-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .bills-table tr:hover {
+            background: #FAFBFF;
+        }
+        
+        /* 状态徽章 */
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .status-success { background: #e6fffb; color: #05CD99; }
+        .status-process { background: #fff7e6; color: #FF9F43; }
+        .status-failed { background: #fff1f0; color: #EE5D50; }
+        
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot-success { background: #05CD99; }
+        .dot-process { background: #FF9F43; }
+        .dot-failed { background: #EE5D50; }
+        
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        
+        .page-link {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: #F4F7FE;
+            color: #2B3674;
+            text-decoration: none;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+        
+        .page-link:hover, .page-link.active {
+            background: var(--primary-blue);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(67, 24, 255, 0.2);
+        }
+        
+        .page-link.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* 操作按钮 */
+        .action-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-edit { background: #F4F7FE; color: var(--primary-blue); }
+        .btn-edit:hover { background: var(--primary-blue); color: #fff; }
+        
+        .btn-delete { background: #fff1f0; color: #EE5D50; }
+        .btn-delete:hover { background: #EE5D50; color: #fff; }
+
+        /* 金额 */
+        .amt-income { color: #05CD99; font-weight: 700; }
+        .amt-expense { color: #EE5D50; font-weight: 700; }
+        .amt-neutral { color: #FF9F43; font-weight: 700; }
+
+        /* 平台图标 */
+        .source-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 0.9rem;
+        }
+        .source-alipay { background: #e6f7ff; color: #1677FF; }
+        .source-wechat { background: #f6ffed; color: #07C160; }
+        .source-manual { background: #fff7e6; color: #FF9F43; }
+
+        @media (max-width: 1024px) {
+            .filter-form {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .filter-form {
+                grid-template-columns: 1fr;
+            }
+            .bills-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+{% include "bill_navigation.html" %}
+<div class="analytics-container">
+    <!-- 导航菜单 -->
+    <div class="analytics-nav">
+        <a href="{% url 'analytics:dashboard' %}" class="analytics-nav-item"><i class="fas fa-home"></i> 首页</a>
+        <a href="{% url 'analytics:overview' %}" class="analytics-nav-item"><i class="fas fa-chart-pie"></i> 概览</a>
+        <a href="{% url 'analytics:imported_bills' %}" class="analytics-nav-item active"><i class="fas fa-history"></i> 账单明细</a>
+    </div>
+
+    <!-- 筛选器 -->
+    <div class="filter-section">
+        {% if import_batch %}
+        <p>正在查看本次导入的账单。<a href="{% url 'analytics:imported_bills' %}">返回全部账单</a></p>
+        {% endif %}
+        <form method="GET" class="filter-form">
+            {% if import_batch %}<input type="hidden" name="import_batch" value="{{ import_batch }}">{% endif %}
+            <div class="filter-group">
+                <label class="filter-label" for="bill-search">搜索账单</label>
+                <input type="text" id="bill-search" name="q" value="{{ search_keyword }}" class="filter-input" placeholder="搜索交易对方、商品或备注">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="bill-type-filter">账单类型</label>
+                <select id="bill-type-filter" name="bill_type" class="filter-input">
+                    <option value="">全部类型</option>
+                    {% for code, name in bill_types %}
+                    <option value="{{ code }}" {% if bill_type_filter == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="bill-category-filter">分类筛选</label>
+                <select id="bill-category-filter" name="category" class="filter-input">
+                    <option value="">全部分类</option>
+                    {% for code, name in categories %}
+                    <option value="{{ code }}" {% if category_filter == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="bill-source-filter">来源平台</label>
+                <select id="bill-source-filter" name="source" class="filter-input">
+                    <option value="">全部平台</option>
+                    {% for code, name in sources %}
+                    <option value="{{ code }}" {% if source_filter == code %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="review-filter">复核状态</label>
+                <select id="review-filter" name="review" class="filter-input">
+                    <option value="">全部状态</option>
+                    <option value="pending" {% if review_filter %}selected{% endif %}>待复核</option>
+                    <option value="confirmed" {% if review_mode == 'confirmed' %}selected{% endif %}>已确认</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="bill-start-filter">开始日期</label>
+                <input type="date" id="bill-start-filter" name="start_date" value="{{ start_date }}" class="filter-input">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="bill-end-filter">结束日期</label>
+                <input type="date" id="bill-end-filter" name="end_date" value="{{ end_date }}" class="filter-input">
+            </div>
+            <div class="filter-group" style="flex-direction: row; gap: 10px;">
+                <button type="submit" class="btn-filter" style="flex: 1;"><i class="fas fa-search"></i> 筛选</button>
+                <a href="{% url 'analytics:imported_bills' %}{{ batch_reset_query }}" class="btn-reset" style="flex: 0.5;">重置</a>
+            </div>
+        </form>
+    </div>
+
+    {% if preference_candidates %}
+    <section class="bills-card">
+        <div class="bills-header"><h2 class="bills-title">待确认的分类偏好</h2></div>
+        <ul>
+            {% for candidate, category_label in preference_candidates %}
+            <li>
+                <form method="post" action="{% url 'analytics:approve_category_preference' candidate.pk %}">
+                    {% csrf_token %}
+                    <span>{{ candidate.merchant }} → {{ category_label }}</span>
+                    <button type="submit" class="btn-filter">确认偏好</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% url 'analytics:imported_bills' as bill_list_url %}
+    {% include 'date_range_error.html' with date_reset_url=bill_list_url date_reset_query=batch_reset_query %}
+    {% if not date_filter.errors %}
+    <!-- 账单列表 -->
+    <div class="bills-card">
+        <div class="bills-header">
+            <h2 class="bills-title">
+                <i class="fas fa-list-ul"></i> 
+                账单明细 
+                <span style="font-size: 0.9rem; font-weight: 500; color: #A3AED0; margin-left: 10px;">共 {{ total_count }} 条记录</span>
+            </h2>
+            <a href="{% url 'bills:import_bill' %}" class="btn-filter" style="background: var(--primary-blue); border-radius: 8px;">
+                <i class="fas fa-plus"></i> 导入新账单
+            </a>
+        </div>
+        
+        {% if bill_id %}<p class="ui-panel">账单编号：{{ bill_id }} · <a href="{% url 'analytics:imported_bills' %}">查看全部账单</a></p>{% endif %}
+        <div class="bills-table-wrapper" aria-label="账单结果">
+            {% if page_obj %}
+            <table role="table" class="bills-table" aria-label="账单明细">
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th role="columnheader">来源/时间</th>
+                        <th role="columnheader">分类</th>
+                        <th role="columnheader">交易对方/商品</th>
+                        <th role="columnheader">金额</th>
+                        <th role="columnheader">状态</th>
+                        <th role="columnheader">操作</th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                    {% for record in page_obj %}
+                    <tr role="row" id="bill-row-{{ record.id }}"{% if bill_id %} tabindex="-1"{% endif %}>
+                        <td role="cell" data-col="来源与时间">
+                            <div style="display: flex; align-items: center;">
+                                <div class="source-icon {% if record.source_platform == 'alipay' %}source-alipay{% elif record.source_platform == 'wechat' %}source-wechat{% else %}source-manual{% endif %}">
+                                    {% if record.source_platform == 'alipay' %}<i class="fab fa-alipay"></i>
+                                    {% elif record.source_platform == 'wechat' %}<i class="fab fa-weixin"></i>
+                                    {% else %}<i class="fas fa-edit"></i>{% endif %}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 700;">{{ record.get_source_platform_display }}</div>
+                                    <div style="font-size: 0.8rem; color: #A3AED0;">{{ record.trade_time|date:"Y-m-d H:i" }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td role="cell" data-col="类目">
+                            <span data-category-name style="background: #F4F7FE; padding: 4px 10px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; color: var(--primary-blue);">
+                                {{ record.get_category_display_name }}
+                            </span>
+                            <div data-review-hint {% if not record.need_review %}hidden{% endif %}>待复核，请编辑并手动选择类目。</div>
+                            <div data-category-result role="status"></div>
+                        </td>
+                        <td role="cell" data-col="交易对方与商品">
+                            <div style="font-weight: 700; color: #2B3674; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ record.counterparty|default:"-" }}
+                            </div>
+                            <div style="font-size: 0.85rem; color: #707EAE; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ record.product_desc|default:'' }}
+                            </div>
+                        </td>
+                        <td role="cell" data-col="金额">
+                            <span class="{% if record.bill_type == 'income' %}amt-income{% elif record.bill_type == 'expense' %}amt-expense{% else %}amt-neutral{% endif %}" style="font-size: 1rem;">
+                                {% if record.bill_type == 'income' %}+{% else %}-{% endif %}¥{{ record.amount }}
+                            </span>
+                        </td>
+                        <td role="cell" data-col="状态">
+                            <span class="status-badge {% if record.status == '交易处理中' or record.status == '进行中' %}status-process{% elif record.status == '交易失败' or record.status == '支付失败' or record.status == '已退款' %}status-failed{% else %}status-success{% endif %}">
+                                <span class="dot {% if record.status == '交易处理中' or record.status == '进行中' %}dot-process{% elif record.status == '交易失败' or record.status == '支付失败' or record.status == '已退款' %}dot-failed{% else %}dot-success{% endif %}"></span>
+                                {{ record.status|default:"交易成功" }}
+                            </span>
+                        </td>
+                        <td role="cell" data-col="操作">
+                            <button type="button" data-category-recommend="{% url 'analytics:api_recommend_category' record.id %}"
+                                    onclick="recommendBillCategory(this)">推荐类目</button>
+                            <button class="action-btn btn-edit" title="编辑或确认类目" onclick="openEditModal({{ record.id }})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="action-btn btn-delete" title="删除" onclick="deleteBill({{ record.id }})">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <!-- 分页 -->
+            {% if page_obj.has_other_pages %}
+            <div class="pagination">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}" class="page-link">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <span class="page-link active">{{ num }}</span>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <a href="?page={{ num }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}" class="page-link">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if pagination_query %}&amp;{{ pagination_query }}{% endif %}" class="page-link">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <div class="ui-panel bills-empty">
+                {% if has_filters %}
+                <h2>没有找到匹配的账单记录</h2>
+                <p>试试调整日期、类目或其他筛选条件。</p>
+                <a class="ui-action" href="{% url 'analytics:imported_bills' %}{{ batch_reset_query }}">清除所有筛选条件</a>
+                {% elif import_batch %}
+                <h2>本次导入已无可查看的账单</h2>
+                {% else %}
+                <h2>还没有账单，记下第一笔吧</h2>
+                <p>可以手工记一笔，也可以导入已有的账单。</p>
+                <div class="ui-actions"><a class="ui-action ui-primary" href="{% url 'bills:manual_entry' %}">记第一笔</a>
+                <a class="ui-action" href="{% url 'bills:import_bill' %}">导入账单</a></div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+<!-- 编辑模态框 -->
+<dialog id="editModal" class="qmodal-overlay ui-confirm-shell" aria-label="编辑账单">
+    <div class="qmodal" style="max-width: 600px;">
+        <div class="qmodal-header">
+            <div class="qmodal-icon info"><i class="fas fa-edit"></i></div>
+            <h3 class="qmodal-title">编辑账单记录</h3>
+        </div>
+        <div class="qmodal-body">
+            <form id="editForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: left;">
+                <input type="hidden" id="edit-id">
+                <input type="hidden" id="edit-version">
+                <div class="filter-group" style="grid-column: span 2;">
+                    <label class="filter-label" for="edit-time">交易时间</label>
+                    <input type="text" id="edit-time" class="filter-input" placeholder="YYYY-MM-DD HH:MM:SS">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="edit-amount">金额</label>
+                    <input type="number" step="0.01" id="edit-amount" class="filter-input">
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="edit-type">收支类型</label>
+                    <select id="edit-type" class="filter-input">
+                        {% for code, name in bill_types %}
+                        <option value="{{ code }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="edit-category">分类</label>
+                    <select id="edit-category" class="filter-input">
+                        {% for code, name in categories %}
+                        <option value="{{ code }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="edit-payment">支付方式</label>
+                    <select id="edit-payment" class="filter-input">
+                        <option value="">请选择</option>
+                        {% for code, name in payment_methods %}
+                        <option value="{{ code }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="filter-group" style="grid-column: span 2;">
+                    <label class="filter-label" for="edit-counterparty">交易对方</label>
+                    <input type="text" id="edit-counterparty" class="filter-input">
+                </div>
+                <div class="filter-group" style="grid-column: span 2;">
+                    <label class="filter-label" for="edit-product">商品说明</label>
+                    <textarea id="edit-product" class="filter-input" rows="2" style="resize: none;"></textarea>
+                </div>
+                <div class="filter-group" style="grid-column: span 2;">
+                    <label class="filter-label" for="edit-desc">备注</label>
+                    <textarea id="edit-desc" class="filter-input" rows="2" style="resize: none;"></textarea>
+                </div>
+            </form>
+        </div>
+        <div class="edit-merge" id="edit-conflict" hidden>
+            <p id="edit-conflict-message" role="status"></p>
+            <button type="button" id="refresh-bill-edit" class="qmodal-btn qmodal-btn-cancel">刷新查看最新并合并</button>
+            <pre id="edit-conflict-draft"></pre>
+        </div>
+        <div class="qmodal-footer">
+            <button class="qmodal-btn qmodal-btn-cancel" onclick="closeEditModal()">取消</button>
+            <button id="save-bill-edit" class="qmodal-btn qmodal-btn-confirm" onclick="saveBillEdit()">保存修改</button>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+<script id="categories-data" type="application/json">
+{
+    "expense": [{% for code, name in expense_categories %}{"code": "{{ code }}", "name": "{{ name }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+    "income": [{% for code, name in income_categories %}{"code": "{{ code }}", "name": "{{ name }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+    "neutral": [{% for code, name in neutral_categories %}{"code": "{{ code }}", "name": "{{ name }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+}
+</script>
+<script>
+    const editModal = document.getElementById('editModal');
+    editModal.oncancel = event => { event.preventDefault(); closeEditModal(); };
+    const categoriesData = JSON.parse(document.getElementById('categories-data').textContent);
+    
+    // 初始化日期选择器
+    document.addEventListener('DOMContentLoaded', function() {
+        flatpickr("#edit-time", {
+            enableTime: true,
+            dateFormat: "Y-m-d H:i:S",
+            time_24hr: true,
+            locale: "zh"
+        });
+
+        // 筛选器联动
+        const filterTypeSelect = document.querySelector('select[name="bill_type"]');
+        const filterCategorySelect = document.querySelector('select[name="category"]');
+        
+        if (filterTypeSelect && filterCategorySelect) {
+            filterTypeSelect.addEventListener('change', function() {
+                updateCategoryOptions(filterCategorySelect, this.value, true);
+            });
+            
+            // 如果初始有类型，则过滤分类
+            if (filterTypeSelect.value) {
+                const currentCategory = filterCategorySelect.value;
+                updateCategoryOptions(filterCategorySelect, filterTypeSelect.value, true);
+                filterCategorySelect.value = currentCategory;
+            }
+        }
+
+        // 编辑模态框联动
+        const editTypeSelect = document.getElementById('edit-type');
+        const editCategorySelect = document.getElementById('edit-category');
+        
+        if (editTypeSelect && editCategorySelect) {
+            editTypeSelect.addEventListener('change', function() {
+                updateCategoryOptions(editCategorySelect, this.value, false);
+            });
+        }
+    });
+
+    /**
+     * 更新分类选项
+     * @param {HTMLSelectElement} selectElement - 分类下拉框
+     * @param {string} type - 账单类型 (expense, income, neutral)
+     * @param {boolean} includeAll - 是否包含“全部分类”选项
+     */
+    function updateCategoryOptions(selectElement, type, includeAll) {
+        const placeholder = includeAll ? '全部分类' : '请选择分类';
+        const currentValue = selectElement.value;
+        selectElement.innerHTML = `<option value="">${placeholder}</option>`;
+        
+        let cats = [];
+        if (type) {
+            cats = categoriesData[type] || [];
+        } else {
+            // 如果没选类型，显示所有分类
+            cats = [...categoriesData.expense, ...categoriesData.income, ...categoriesData.neutral];
+        }
+        
+        cats.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.code;
+            option.textContent = cat.name;
+            if (cat.code === currentValue) option.selected = true;
+            selectElement.appendChild(option);
+        });
+    }
+
+    async function recommendBillCategory(button) {
+        const row = button.closest('tr');
+        const result = row.querySelector('[data-category-result]');
+        button.disabled = true;
+        result.textContent = '正在推荐类目…';
+        try {
+            const response = await fetch(button.dataset.categoryRecommend, {
+                method: 'POST',
+                headers: {'X-CSRFToken': '{{ csrf_token }}'}
+            });
+            const data = await response.json();
+            if (!data.success) {
+                result.textContent = data.message || '推荐失败，请手动选择类目。';
+                return;
+            }
+            row.querySelector('[data-category-name]').textContent = data.category_name;
+            row.querySelector('[data-review-hint]').hidden = !data.need_review;
+            result.textContent = data.reason;
+        } catch {
+            result.textContent = '推荐失败，请手动选择类目。';
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    let editLoadSequence = 0;
+    let originalBillEdit;
+    let editRequiresRefresh = false;
+    const editSave = document.getElementById('save-bill-edit');
+    const editConflict = document.getElementById('edit-conflict');
+    const editDraft = document.getElementById('edit-conflict-draft');
+    const editConflictMessage = document.getElementById('edit-conflict-message');
+    const editRefresh = document.getElementById('refresh-bill-edit');
+    const billEditFields = {
+        trade_time: ['time', '交易时间'], amount: ['amount', '金额'], bill_type: ['type', '方向'],
+        category: ['category', '类目'], payment_method: ['payment', '支付方式'],
+        counterparty: ['counterparty', '交易对方'], product_desc: ['product', '商品说明'],
+        description: ['desc', '备注']
+    };
+    const readBillDraft = () => Object.fromEntries(Object.entries(billEditFields).map(
+        ([field, [id]]) => [field, document.getElementById(`edit-${id}`).value]
+    ));
+    function openEditModal(id, latestUrl = null) {
+        const sequence = ++editLoadSequence;
+        fetch(latestUrl || `/analytics/api/transactions/?id=${id}`, {cache: 'no-store'})
+            .then(res => res.json())
+            .then(data => {
+                if (sequence !== editLoadSequence) return;
+                if(data.success && data.transactions.length > 0) {
+                    const bill = data.transactions[0];
+                    const editCategorySelect = document.getElementById('edit-category');
+                    
+                    document.getElementById('edit-id').value = bill.id;
+                    document.getElementById('edit-version').value = bill.version;
+                    document.getElementById('edit-time').value = bill.trade_time;
+                    document.getElementById('edit-amount').value = bill.amount;
+                    document.getElementById('edit-type').value = bill.bill_type;
+                    
+                    // 先根据类型更新分类列表，再设置选中值
+                    updateCategoryOptions(editCategorySelect, bill.bill_type, false);
+                    editCategorySelect.value = bill.category;
+                    document.getElementById('save-bill-edit').textContent = bill.need_review ? '确认类目并保存' : '保存修改';
+                    
+                    document.getElementById('edit-payment').value = bill.payment_method_code || '';
+                    document.getElementById('edit-counterparty').value = bill.counterparty || '';
+                    document.getElementById('edit-product').value = bill.product_desc || '';
+                    document.getElementById('edit-desc').value = bill.description || '';
+                    originalBillEdit = readBillDraft();
+                    if (latestUrl) {
+                        editConflictMessage.textContent = '已加载最新账单。请对照下方草稿，选择要合并的修改后再保存。';
+                    } else {
+                        editConflict.hidden = true;
+                        editDraft.textContent = '';
+                    }
+                    editRefresh.hidden = true;
+                    editRequiresRefresh = false;
+                    editSave.disabled = false;
+                    if (!editModal.open) editModal.showModal();
+                    editModal.classList.add('show');
+                } else {
+                    QToast.show(data.message || '未能加载账单，请刷新后重试。', 'error');
+                }
+            })
+            .catch(() => QToast.show('未能加载账单，请联网后重试。', 'error'));
+    }
+
+    function closeEditModal() {
+        editLoadSequence++;
+        editModal.classList.remove('show');
+        editModal.close();
+        editDraft.textContent = '';
+    }
+
+    function saveBillEdit() {
+        if (editRequiresRefresh || editSave.disabled) return;
+        const sequence = editLoadSequence;
+        const data = {
+            id: document.getElementById('edit-id').value,
+            version: Number(document.getElementById('edit-version').value),
+            ...readBillDraft()
+        };
+        editSave.disabled = true;
+
+        fetch('/analytics/api/edit-transaction/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(async response => {
+            const result = await response.json();
+            if (sequence !== editLoadSequence) return;
+            if (response.status === 409) {
+                editRequiresRefresh = true;
+                editConflict.hidden = false;
+                editConflictMessage.textContent = result.message;
+                editDraft.textContent = Object.entries(billEditFields)
+                    .filter(([field]) => data[field] !== originalBillEdit[field])
+                    .map(([field, [, label]]) => `${label}：${data[field] || '（清空）'}`).join('\n');
+                editRefresh.hidden = false;
+                editRefresh.onclick = () => openEditModal(data.id, result.refresh_url);
+                editRefresh.focus();
+            } else if (result.success) {
+                editRequiresRefresh = true;
+                QToast.show('修改成功', 'success');
+                setTimeout(() => location.reload(), 800);
+            } else {
+                QToast.show(result.message || '保存失败', 'error');
+            }
+        })
+        .catch(() => QToast.show('保存结果未确认，请刷新查看最新账单。', 'error'))
+        .finally(() => {
+            if (sequence === editLoadSequence) editSave.disabled = editRequiresRefresh;
+        });
+    }
+
+    function deleteBill(id) {
+        QConfirm.show({
+            title: '删除确认',
+            message: '确定要删除这条账单记录吗？删除后不可恢复。',
+            type: 'danger',
+            confirmText: '立即删除'
+        }).then(confirmed => {
+            if (confirmed) {
+                fetch(`/bills/delete/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(res => res.json())
+                .then(res => {
+                    if(res.success) {
+                        window.location.reload();
+                    } else {
+                        QToast.show(res.message || '删除失败', 'error');
+                    }
+                })
+                .catch(() => QToast.show('未能确认删除结果，请刷新账单列表后查看。', 'error'));
+            }
+        });
+    }
+</script>
+{% endblock %}
+

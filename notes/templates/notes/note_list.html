@@ -1,0 +1,1394 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<style>
+    :root {
+        --note-bg: #0B1437;
+        --note-sidebar: #111C44;
+        --note-text: #FFFFFF;
+        --note-muted: #A3AED0;
+        --note-border: rgba(255,255,255,0.1);
+        --note-accent: #4318FF;
+    }
+
+    .notes-layout {
+        display: flex;
+        height: calc(100vh - 120px);
+        background: var(--note-bg);
+        border-radius: 30px;
+        overflow: hidden;
+        color: var(--note-text);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+
+    /* 左侧边栏 */
+    .note-sidebar {
+        width: 300px;
+        background: var(--note-sidebar);
+        border-right: 1px solid var(--note-border);
+        display: flex;
+        flex-direction: column;
+        padding: 30px;
+    }
+
+    .sidebar-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 40px;
+    }
+
+    .sidebar-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .add-btn {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        background: var(--note-accent);
+        border: none;
+        color: #fff;
+        cursor: pointer;
+        transition: var(--transition);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 15px rgba(67, 24, 255, 0.3);
+    }
+
+    .add-btn:hover { transform: translateY(-2px); background: #3311CC; }
+
+    /* 迷你日历 */
+    .mini-calendar {
+        margin-bottom: 40px;
+        background: rgba(255,255,255,0.03);
+        padding: 20px;
+        border-radius: 20px;
+        border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .mini-calendar-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+
+    .mini-calendar-header span {
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    .calendar-grid-small {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        text-align: center;
+        font-size: 0.75rem;
+    }
+
+    .cal-day-label {
+        color: rgba(255,255,255,0.4);
+        padding-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .cal-day-small {
+        padding: 8px 0;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: var(--transition);
+        color: rgba(255,255,255,0.7);
+    }
+
+    .cal-day-small:hover { background: rgba(255,255,255,0.1); }
+    .cal-day-small.active { background: var(--note-accent); color: #fff; font-weight: 700; }
+
+    /* 分类过滤 */
+    .sidebar-section-title {
+        color: rgba(255,255,255,0.5);
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        margin-bottom: 20px;
+    }
+
+    .category-list { list-style: none; padding: 0; }
+    .category-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 15px;
+        color: rgba(255,255,255,0.6);
+        cursor: pointer;
+        transition: var(--transition);
+        border-radius: 12px;
+        margin-bottom: 5px;
+        font-size: 0.9rem;
+    }
+
+    .category-item:hover, .category-item.active {
+        background: rgba(255,255,255,0.05);
+        color: #fff;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* 主日程表 */
+    .note-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #F4F7FE;
+        color: #1B2559;
+    }
+
+    .main-header {
+        padding: 25px 35px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #fff;
+        border-bottom: 1px solid #E9EDF7;
+    }
+
+    .date-nav {
+        display: flex;
+        align-items: center;
+        gap: 25px;
+    }
+
+    .nav-arrows {
+        display: flex;
+        gap: 10px;
+    }
+
+    .nav-arrow {
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        border: 1px solid #E9EDF7;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #707EAE;
+        cursor: pointer;
+        transition: var(--transition);
+        text-decoration: none;
+    }
+
+    .nav-arrow:hover { background: #F4F7FE; color: var(--note-accent); }
+
+    .view-toggles {
+        background: #F4F7FE;
+        padding: 4px;
+        border-radius: 15px;
+        display: flex;
+    }
+
+    .toggle-btn {
+        padding: 8px 18px;
+        border-radius: 12px;
+        border: none;
+        background: transparent;
+        color: #707EAE;
+        font-weight: 700;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: var(--transition);
+    }
+
+    .toggle-btn.active {
+        background: #fff;
+        color: #1B2559;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    /* 日程网格 */
+    .schedule-container {
+        flex: 1;
+        overflow-y: auto;
+        position: relative;
+    }
+
+    .schedule-grid {
+        display: grid;
+        grid-template-columns: 80px repeat(7, 1fr);
+        min-width: 800px;
+        position: relative;
+        grid-auto-rows: auto;
+    }
+    
+    .schedule-grid .day-col {
+        position: relative;
+        overflow: visible;
+        height: 100%;
+    }
+    
+    /* 选中日期列样式 */
+    .day-col.selected-day {
+        background: rgba(67, 24, 255, 0.05);
+        border-left: 3px solid var(--note-accent);
+    }
+    
+    .day-col.selected-day .day-header {
+        background: rgba(67, 24, 255, 0.1);
+    }
+    
+    .day-col.selected-day .day-num {
+        background: var(--note-accent);
+        color: white;
+    }
+    
+    /* 闪烁动画 */
+    @keyframes pulse {
+        0% {
+            background: rgba(67, 24, 255, 0.05);
+        }
+        50% {
+            background: rgba(67, 24, 255, 0.15);
+        }
+        100% {
+            background: rgba(67, 24, 255, 0.05);
+        }
+    }
+    
+    .day-col.selected-day {
+        animation: pulse 1s ease-in-out 2;
+    }
+
+    .time-col {
+        border-right: 1px solid #E9EDF7;
+        background: #fff;
+    }
+
+    .time-slot {
+        height: 100px;  /* 增加高度以容纳更多内容 */
+        padding: 5px;
+        font-size: 0.75rem;
+        color: #A3AED0;
+        text-align: center;
+        border-bottom: 1px solid #E9EDF7;
+        font-weight: 600;
+        line-height: 1.5;
+        position: relative;
+        background: #fff;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .day-col {
+        border-right: 1px solid #E9EDF7;
+        position: relative;
+        background: #fff;
+        min-height: 100%;
+        overflow: visible;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .day-header {
+        height: 90px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border-bottom: 2px solid #F4F7FE;
+        position: sticky;
+        top: 0;
+        background: #fff;
+        z-index: 10;
+        padding: 15px 0;
+    }
+
+    .day-name { font-size: 0.75rem; color: #A3AED0; text-transform: uppercase; font-weight: 800; margin-bottom: 5px; }
+    .day-num { font-size: 1.4rem; font-weight: 800; color: #1B2559; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+    .day-num.active { background: var(--note-accent); color: #fff; box-shadow: 0 4px 15px rgba(67, 24, 255, 0.3); }
+
+    /* 月视图样式 */
+    .month-grid {
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+    }
+    
+    .month-weekday-row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        background: #F4F7FE;
+        border-bottom: 1px solid #E9EDF7;
+    }
+    
+    .month-weekday-header {
+        padding: 15px 0;
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: #A3AED0;
+        text-transform: uppercase;
+    }
+    
+    .month-days-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: 120px;
+        background: #fff;
+        border-right: 1px solid #E9EDF7;
+        border-bottom: 1px solid #E9EDF7;
+    }
+    
+    .month-day-cell {
+        border-left: 1px solid #E9EDF7;
+        border-top: 1px solid #E9EDF7;
+        position: relative;
+        padding: 10px;
+        overflow: hidden;
+    }
+    
+    .month-day-number {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #1B2559;
+        margin-bottom: 8px;
+        display: inline-block;
+        width: 22px;
+        height: 22px;
+        text-align: center;
+        line-height: 22px;
+        border-radius: 50%;
+    }
+    
+    .month-day-number.active {
+        background: var(--note-accent);
+        color: #fff;
+    }
+    
+    .month-day-events {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 5px;
+    }
+    
+    /* 图片预览网格 */
+    .image-preview-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+        margin-top: 15px;
+    }
+    
+    .preview-item {
+        position: relative;
+        border-radius: 15px;
+        overflow: hidden;
+        aspect-ratio: 1;
+        border: 2px solid #E9EDF7;
+        background: #fff;
+    }
+    
+    .preview-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    .delete-img-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: rgba(255, 70, 70, 0.9);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        transition: var(--transition);
+        opacity: 0;
+    }
+    
+    .preview-item:hover .delete-img-btn {
+        opacity: 1;
+    }
+    
+    /* 笔记卡片 (Event Card) */
+    .note-event-card {
+        position: relative;
+        margin: 2px 8px;
+        padding: 6px 10px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        overflow: hidden;
+        border-left: 4px solid rgba(0,0,0,0.15);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #fff;
+        z-index: 10;
+        box-sizing: border-box;
+        width: calc(100% - 16px);
+        text-overflow: ellipsis;
+    }
+    
+    /* 月视图中的笔记卡片 */
+    .month-day-cell .note-event-card {
+        position: static;
+        padding: 8px;
+        border-radius: 8px;
+        font-size: 0.7rem;
+        margin: 0;
+        height: auto;
+        min-height: 30px;
+    }
+    
+    .month-day-cell .note-event-card:hover {
+        transform: translateY(-1px) scale(1.01);
+    }
+
+    .note-event-card:hover {
+        transform: translateY(-3px) scale(1.02);
+        z-index: 20;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.12);
+    }
+
+    .event-title { 
+        font-weight: 800; 
+        margin-bottom: 2px; 
+        color: inherit; /* 继承父元素颜色，支持自动对比度切换 */
+        overflow: hidden; 
+        text-overflow: ellipsis; 
+        white-space: nowrap; 
+        flex-shrink: 0; /* 防止垂直挤压 */
+        line-height: 1.2;
+    }
+    .event-time { 
+        font-size: 0.7rem; 
+        color: inherit; 
+        opacity: 0.8;
+        font-weight: 600; 
+        flex-shrink: 0; /* 防止垂直挤压 */
+    }
+
+    /* 现代 Modal */
+    .note-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(11, 20, 55, 0.8);
+        backdrop-filter: blur(8px);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .note-modal[open] { display: flex; margin: 0; border: 0; max-width: none; max-height: none; }
+    .note-modal .modal-close { background: transparent; border: 0; }
+    .modal-content {
+        background: #fff;
+        padding: 0; /* 改为内部分散 padding */
+        border-radius: 30px;
+        width: 100%;
+        max-width: 550px;
+        color: #1B2559;
+        box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+        position: relative;
+        max-height: 85vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .modal-header {
+        padding: 30px 40px 20px;
+        border-bottom: 1px solid #E9EDF7;
+    }
+
+    .modal-body {
+        padding: 20px 40px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .modal-footer {
+        padding: 20px 40px 30px;
+        border-top: 1px solid #E9EDF7;
+        background: #fff;
+    }
+
+    .modal-close {
+        position: absolute;
+        top: 30px;
+        right: 30px;
+        font-size: 1.2rem;
+        color: #A3AED0;
+        cursor: pointer;
+        transition: var(--transition);
+        z-index: 10;
+    }
+
+    .modal-close:hover { color: #1B2559; }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #1B2559;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .form-control {
+        border-radius: 12px;
+        border: 2px solid #E9EDF7;
+        padding: 12px 16px;
+        font-size: 0.9rem;
+        width: 100%;
+        transition: var(--transition);
+    }
+
+    .form-control:focus {
+        border-color: var(--note-accent);
+        outline: none;
+        box-shadow: 0 4px 12px rgba(67, 24, 255, 0.1);
+    }
+</style>
+
+<div class="notes-layout">
+    <!-- 左侧栏 -->
+    <aside class="note-sidebar">
+        <div class="sidebar-top">
+            <div class="sidebar-title">小记</div>
+            <button type="button" class="add-btn" aria-label="新增小记" onclick="openModal()"><i class="fas fa-plus"></i></button>
+        </div>
+
+        <div class="mini-calendar">
+            <div class="mini-calendar-header">
+                <span>{{ current_month }}</span>
+                <div class="nav-arrows" style="gap: 5px;">
+                    <a href="?date={{ prev_week }}&view={{ view_type }}" class="nav-arrow" style="width: 25px; height: 25px; font-size: 0.7rem;"><i class="fas fa-chevron-left"></i></a>
+                    <a href="?date={{ next_week }}&view={{ view_type }}" class="nav-arrow" style="width: 25px; height: 25px; font-size: 0.7rem;"><i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <div class="calendar-grid-small" id="miniCalendar">
+                <div class="cal-day-label">一</div>
+                <div class="cal-day-label">二</div>
+                <div class="cal-day-label">三</div>
+                <div class="cal-day-label">四</div>
+                <div class="cal-day-label">五</div>
+                <div class="cal-day-label">六</div>
+                <div class="cal-day-label">日</div>
+                {% for day in week_days %}
+                <div class="cal-day-small {% if day.is_selected %}active{% endif %}" onclick="location.href='?date={{ day.date|date:'Y-m-d' }}&view={{ view_type }}'">
+                    {{ day.day_num }}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-section-title">分类</div>
+            <ul class="category-list">
+                <li class="category-item active" data-category="all"><div class="dot" style="background: #A3AED0;"></div> 全部小记</li>
+                <li class="category-item" data-category="work"><div class="dot" style="background: #3498db;"></div> 工作</li>
+                <li class="category-item" data-category="personal"><div class="dot" style="background: #05CD99;"></div> 个人</li>
+                <li class="category-item" data-category="education"><div class="dot" style="background: #FFB547;"></div> 学习</li>
+                <li class="category-item" data-category="other"><div class="dot" style="background: #E0E7FF;"></div> 其他</li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- 主日程区域 -->
+    <main class="note-main">
+        <header class="main-header">
+            <div class="date-nav">
+                <h2 style="font-weight: 800; margin: 0; font-size: 1.5rem;">{{ current_month }}</h2>
+                <div class="nav-arrows">
+                    <a href="?date={{ prev_week }}&view={{ view_type|default:'week' }}" class="nav-arrow"><i class="fas fa-chevron-left"></i></a>
+                    <a href="?date={{ next_week }}&view={{ view_type|default:'week' }}" class="nav-arrow"><i class="fas fa-chevron-right"></i></a>
+                </div>
+                <div class="view-toggles" style="margin-left: 10px;">
+                    <button class="toggle-btn {% if view_type == 'month' %}active{% endif %}" onclick="location.href='?date={{ selected_date|date:'Y-m-d' }}&view=month'">月</button>
+                    <button class="toggle-btn {% if view_type == 'week' %}active{% endif %}" onclick="location.href='?date={{ selected_date|date:'Y-m-d' }}&view=week'">周</button>
+                    <button class="toggle-btn {% if view_type == 'day' %}active{% endif %}" onclick="location.href='?date={{ selected_date|date:'Y-m-d' }}&view=day'">日</button>
+                </div>
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <button class="nav-arrow" onclick="location.href='?date={% now 'Y-m-d' %}&view={{ view_type|default:'week' }}'" style="width: auto; padding: 0 15px; font-size: 0.85rem; font-weight: 700;">今天</button>
+                <div class="icon-box" style="background: #F4F7FE; width: 45px; height: 45px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #707EAE; cursor: pointer;">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+        </header>
+
+        <div class="schedule-container">
+            {% if view_type == 'month' %}
+            <!-- 月视图布局 -->
+            <div class="month-grid" id="scheduleGrid">
+                <!-- 星期标题行 -->
+                <div class="month-weekday-row">
+                    {% for i in "0123456"|make_list %}
+                    <div class="month-weekday-header">
+                        {% with day_num=i|add:0 %}
+                        {% if day_num == 0 %}Mo{% elif day_num == 1 %}Tu{% elif day_num == 2 %}We{% elif day_num == 3 %}Th{% elif day_num == 4 %}Fr{% elif day_num == 5 %}Sa{% else %}Su{% endif %}
+                        {% endwith %}
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- 日期网格 -->
+                <div class="month-days-grid">
+                    {% for day in week_days %}
+                    <div class="month-day-cell" data-date="{{ day.date|date:'Y-m-d' }}">
+                        <span class="month-day-number {% if day.is_today %}active{% endif %}">{{ day.day_num }}</span>
+                        <!-- 月视图中的事件将通过JavaScript动态添加 -->
+                        <div class="month-day-events"></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <!-- 周/日视图布局 -->
+            <div class="schedule-grid" id="scheduleGrid">
+                <!-- Time Column -->
+                <div class="time-col">
+                    <div class="day-header" style="height: 90px;"></div>
+                    {% for h in hours %}
+                    <div class="time-slot">{{ h }}{% if h|add:"0" < 12 %}am{% else %}pm{% endif %}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Day Columns -->
+                {% for day in week_days %}
+                <div class="day-col" data-date="{{ day.date|date:'Y-m-d' }}">
+                    <div class="day-header">
+                        <span class="day-name">{{ day.day_name }}</span>
+                        <span class="day-num {% if day.is_today %}active{% endif %}">{{ day.day_num }}</span>
+                    </div>
+                    {% for h in hours %}
+                    <div class="time-slot" style="border-right: none;"></div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+
+<!-- 添加小记 Modal -->
+<dialog class="note-modal" id="noteModal" aria-labelledby="note-modal-title">
+    <div class="modal-content">
+        <button type="button" class="modal-close" aria-label="关闭" onclick="closeModal()"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <div class="modal-header">
+            <h3 id="note-modal-title" style="margin: 0; font-weight: 800;">新增小记</h3>
+        </div>
+        <form method="post" enctype="multipart/form-data" style="display: contents;">
+            {% csrf_token %}
+            <div class="modal-body">
+                {% if form.errors %}
+                <div style="background: #FFF5F5; border: 1px solid #FED7D7; color: #C53030; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.85rem;">
+                    <ul style="margin: 0; padding-left: 20px;">
+                        {% for field in form %}
+                            {% for error in field.errors %}
+                                <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                        {% for error in form.non_field_errors %}
+                            <li>{{ error }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                
+                <div class="row g-3">
+                    <div class="col-12 form-group">
+                        <label for="{{ form.title.id_for_label }}">标题</label>
+                        {{ form.title }}
+                    </div>
+                    <div class="col-6 form-group">
+                        <label for="{{ form.date.id_for_label }}">日期</label>
+                        {{ form.date }}
+                    </div>
+                    <div class="col-6 form-group">
+                        <label for="{{ form.category.id_for_label }}">分类</label>
+                        {{ form.category }}
+                    </div>
+                    <div class="col-6 form-group" style="display: flex; align-items: flex-end; gap: 10px;">
+                        <span>颜色预览</span>
+                        <div id="colorPreview" style="width: 40px; height: 40px; border-radius: 10px; background-color: #E0E7FF; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <div class="col-6 form-group">
+                        <label for="{{ form.time.id_for_label }}">时间</label>
+                        {{ form.time }}
+                    </div>
+                    <!-- 隐藏的开始时间和结束时间字段，用于向后兼容 -->
+                    <div style="display: none;">
+                        {{ form.start_time }}
+                        {{ form.end_time }}
+                    </div>
+
+                    <div class="col-12 form-group">
+                        <label for="{{ form.content.id_for_label }}">内容</label>
+                        {{ form.content }}
+                    </div>
+                    <div class="col-12 form-group">
+                        <label for="fileInput">上传图片</label>
+                        <div style="position: relative;">
+                            <input type="file" name="images" multiple class="form-control" id="fileInput" style="padding: 12px 16px; opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; z-index: 2;">
+                            <div id="uploadArea" style="background: #F4F7FE; border: 2px dashed #E9EDF7; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s ease;">
+                                <i class="fas fa-cloud-upload-alt" style="font-size: 1.5rem; color: var(--note-accent); margin-bottom: 10px; display: block;"></i>
+                                <p style="margin: 0; font-weight: 700; color: #1B2559; font-size: 0.9rem;">拖拽文件到此处，或点击选择</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 新上传的图片实时预览 -->
+                        <div class="image-preview-grid mt-3" id="newImagePreview"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer d-flex justify-content-end gap-3">
+                <button type="button" class="btn" style="background: #F4F7FE; color: #1B2559; font-weight: 700; padding: 10px 20px; border-radius: 12px;" onclick="closeModal()">取消</button>
+                <button type="submit" class="btn" style="background: var(--note-accent); color: #fff; font-weight: 700; padding: 10px 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(67, 24, 255, 0.3);">保存小记</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script>
+    const notesData = [
+        {% for note in notes %}
+        {
+            id: {{ note.id }},
+            title: "{{ note.title|default:'Untitled'|escapejs }}",
+            date: "{{ note.date|date:'Y-m-d' }}",
+            start: "{{ note.start_time|time:'H:i' }}",
+            end: "{{ note.end_time|time:'H:i' }}",
+            category: "{{ note.category }}",
+            color: "{{ note.color|default:'#E0E7FF' }}",
+            editUrl: "{% url 'notes:note_edit' note.pk %}"
+        },
+        {% endfor %}
+    ];
+
+    // 存储当前选中的日期
+    let selectedDate = "{{ selected_date|date:'Y-m-d' }}";
+    
+    // 页面加载时，高亮当前选中的日期列并滚动到该列
+    window.addEventListener('DOMContentLoaded', function() {
+        // 获取当前视图类型
+        const viewType = new URLSearchParams(window.location.search).get('view') || 'week';
+        
+        highlightSelectedDate(selectedDate, viewType);
+        
+        // 页面加载完成后延迟滚动，确保所有元素都已渲染
+        setTimeout(() => {
+            scrollToSelectedDate(selectedDate, viewType);
+        }, 100);
+        
+        // 更新所有日期单元格的点击事件
+        const dateCells = document.querySelectorAll('.cal-day-small');
+        dateCells.forEach(cell => {
+            cell.addEventListener('click', function(e) {
+                // 获取点击的日期
+                const cellDate = this.getAttribute('onclick').match(/date=([^&]+)/)[1];
+                selectedDate = decodeURIComponent(cellDate);
+                
+                // 更新URL但不刷新页面
+                const url = new URL(window.location.href);
+                url.searchParams.set('date', selectedDate);
+                window.history.pushState({}, '', url);
+                
+                // 高亮选中的日期
+                highlightSelectedDate(selectedDate, viewType);
+                
+                // 滚动到选中的日期
+                scrollToSelectedDate(selectedDate, viewType);
+                
+                // 阻止默认的页面刷新行为
+                e.preventDefault();
+            });
+        });
+        
+        // 为时间槽添加点击事件
+        addTimeSlotClickEvents();
+        
+        // 为月视图的日期单元格添加点击事件
+        addMonthCellClickEvents();
+    });
+    
+    // 为时间槽添加点击事件
+    function addTimeSlotClickEvents() {
+        const timeSlots = document.querySelectorAll('.day-col .time-slot');
+        timeSlots.forEach((slot) => {
+            slot.addEventListener('click', function() {
+                // 获取当前列的日期
+                const dayCol = this.closest('.day-col');
+                if (dayCol) {
+                    const date = dayCol.dataset.date;
+                    if (date) {
+                        // 获取时间槽对应的小时
+                        const hours = ["08", "11", "14", "17", "20"];
+                        const slotsInCol = Array.from(dayCol.querySelectorAll('.time-slot'));
+                        const hourIndex = slotsInCol.indexOf(this);
+                        if (hourIndex === -1) return;
+                        
+                        const startTime = hours[hourIndex] + "00";
+                        
+                        // 打开模态框并填充日期和时间
+                        openModal(date, startTime);
+                    }
+                }
+            });
+            
+            // 添加指针样式，表明可点击
+            slot.style.cursor = 'pointer';
+            slot.style.position = 'relative';
+            slot.style.zIndex = '1';
+        });
+    }
+    
+    // 为月视图的日期单元格添加点击事件
+    function addMonthCellClickEvents() {
+        const monthCells = document.querySelectorAll('.month-day-cell');
+        monthCells.forEach(cell => {
+            cell.addEventListener('click', function() {
+                // 获取点击的日期
+                const date = this.dataset.date;
+                if (date) {
+                    // 打开模态框并填充日期
+                    openModal(date);
+                }
+            });
+        });
+    }
+    
+    // 高亮选中的日期
+    function highlightSelectedDate(date, viewType) {
+        // 移除所有之前的高亮
+        document.querySelectorAll('.day-col, .month-day-cell').forEach(element => {
+            element.classList.remove('selected-day');
+            element.classList.remove('selected-cell');
+        });
+        
+        // 高亮当前选中的日期
+        const selectedElement = document.querySelector(`[data-date="${date}"]`);
+        if (selectedElement) {
+            if (viewType === 'month') {
+                selectedElement.classList.add('selected-cell');
+                // 为月视图选中的单元格添加高亮样式
+                selectedElement.style.background = 'rgba(67, 24, 255, 0.05)';
+                
+                // 为月视图选中的日期数字添加高亮
+                const dayNumber = selectedElement.querySelector('.month-day-number');
+                if (dayNumber) {
+                    dayNumber.classList.add('active');
+                }
+            } else {
+                selectedElement.classList.add('selected-day');
+            }
+        }
+    }
+    
+    // 滚动到选中的日期
+    function scrollToSelectedDate(date, viewType) {
+        const selectedElement = document.querySelector(`[data-date="${date}"]`);
+        if (selectedElement) {
+            // 使用更强制的滚动方法，确保滚动到位
+            const container = document.querySelector('.schedule-container');
+            const elementRect = selectedElement.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            
+            if (viewType === 'month') {
+                // 月视图：垂直和水平滚动，确保选中的单元格可见
+                const scrollX = container.scrollLeft + elementRect.left - containerRect.left;
+                const scrollY = container.scrollTop + elementRect.top - containerRect.top - containerRect.height / 2 + elementRect.height / 2;
+                
+                container.scrollTo({
+                    left: scrollX,
+                    top: scrollY,
+                    behavior: 'smooth'
+                });
+            } else {
+                // 周/日视图：水平滚动，确保选中的列在容器中间
+                const scrollX = container.scrollLeft + elementRect.left - containerRect.left - containerRect.width / 2 + elementRect.width / 2;
+                
+                container.scrollTo({
+                    left: scrollX,
+                    behavior: 'smooth'
+                });
+            }
+            
+            // 为选中的元素添加闪烁效果，增强视觉提示
+            selectedElement.style.animation = 'pulse 1s ease-in-out 2';
+        }
+    }
+    
+    // 打开模态框并填充选中的日期和时间
+    function openModal(date = selectedDate, startTime = null) {
+        const modal = document.getElementById('noteModal');
+        if (!modal.open) {
+            modal.showModal();
+            modal.querySelector('[name=title]')?.focus();
+        }
+        
+        // 填充选中的日期到表单
+        const dateInput = modal.querySelector('input[name="date"]');
+        if (dateInput) {
+            dateInput.value = date;
+        }
+        
+        // 如果提供了开始时间，填充到表单的time字段
+        if (startTime && startTime.length === 4) {
+            const startHour = startTime.substring(0, 2);
+            const startMin = startTime.substring(2, 4);
+            const formattedTime = `${startHour}:${startMin}`;
+            
+            // 填充到time字段
+            const timeInput = modal.querySelector('input[name="time"]');
+            if (timeInput) {
+                timeInput.value = formattedTime;
+            }
+            
+            // 同时填充到隐藏的start_time和end_time字段，用于向后兼容
+            const startTimeInput = modal.querySelector('input[name="start_time"]');
+            const endTimeInput = modal.querySelector('input[name="end_time"]');
+            if (startTimeInput) {
+                startTimeInput.value = formattedTime;
+            }
+            if (endTimeInput) {
+                endTimeInput.value = formattedTime;
+            }
+        }
+    }
+    
+    function closeModal() { document.getElementById('noteModal').close(); }
+    
+    // 分类到颜色的映射，与模型中的CATEGORY_COLOR_MAP保持一致
+    const categoryColorMap = {
+        'work': '#3498db',
+        'personal': '#05CD99',
+        'education': '#FFB547',
+        'other': '#E0E7FF'
+    };
+    
+    // 页面加载时初始化颜色预览
+    document.addEventListener('DOMContentLoaded', function() {
+        const categorySelect = document.getElementById('id_category');
+        const colorPreview = document.getElementById('colorPreview');
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        
+        if (categorySelect && colorPreview) {
+            // 初始化颜色预览
+            updateColorPreview(categorySelect.value, colorPreview);
+            
+            // 添加分类选择变化事件监听器
+            categorySelect.addEventListener('change', function() {
+                updateColorPreview(this.value, colorPreview);
+            });
+        }
+        
+        // 添加文件上传区域点击事件
+        if (uploadArea && fileInput) {
+            uploadArea.addEventListener('click', function() {
+                fileInput.click();
+            });
+        }
+        
+        // 添加文件选择变化事件监听器，用于实时预览
+        if (fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                const files = e.target.files;
+                const previewContainer = document.getElementById('newImagePreview');
+                
+                // 清空现有预览
+                previewContainer.innerHTML = '';
+                
+                // 遍历所有选中的文件
+                Array.from(files).forEach(file => {
+                    // 检查文件类型是否为图片
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        
+                        reader.onload = function(event) {
+                            // 创建预览项
+                            const previewItem = document.createElement('div');
+                            previewItem.className = 'preview-item';
+                            
+                            // 创建图片元素
+                            const img = document.createElement('img');
+                            img.src = event.target.result;
+                            img.alt = file.name;
+                            
+                            // 创建删除按钮
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.className = 'delete-img-btn';
+                            deleteBtn.innerHTML = '<i class="fas fa-times"></i>';
+                            deleteBtn.onclick = function() {
+                                previewItem.remove();
+                                // 从文件列表中移除该文件（需要重新构建文件列表）
+                                const dataTransfer = new DataTransfer();
+                                Array.from(fileInput.files).forEach(f => {
+                                    if (f !== file) {
+                                        dataTransfer.items.add(f);
+                                    }
+                                });
+                                fileInput.files = dataTransfer.files;
+                            };
+                            
+                            // 组装预览项
+                            previewItem.appendChild(img);
+                            previewItem.appendChild(deleteBtn);
+                            previewContainer.appendChild(previewItem);
+                        };
+                        
+                        reader.readAsDataURL(file);
+                    }
+                });
+            });
+        }
+    });
+    
+    // 更新颜色预览和创建按钮颜色
+    function updateColorPreview(category, previewElement) {
+        let color;
+        if (category in categoryColorMap) {
+            color = categoryColorMap[category];
+        } else {
+            color = '#E0E7FF'; // 默认颜色
+        }
+        
+        // 更新颜色预览
+        previewElement.style.backgroundColor = color;
+        
+        // 更新创建按钮的颜色
+        const createButton = document.querySelector('.note-modal button[type="submit"]');
+        if (createButton) {
+            createButton.style.background = color;
+            createButton.style.boxShadow = `0 4px 15px ${hexToRgba(color, 0.3)}`;
+        }
+    }
+    
+    // 将十六进制颜色转换为RGBA格式
+    function hexToRgba(hex, alpha) {
+        // 移除#符号
+        hex = hex.replace(/^#/, '');
+        
+        // 解析颜色值
+        let r, g, b;
+        if (hex.length === 6) {
+            r = parseInt(hex.substring(0, 2), 16);
+            g = parseInt(hex.substring(2, 4), 16);
+            b = parseInt(hex.substring(4, 6), 16);
+        } else if (hex.length === 3) {
+            r = parseInt(hex[0] + hex[0], 16);
+            g = parseInt(hex[1] + hex[1], 16);
+            b = parseInt(hex[2] + hex[2], 16);
+        }
+        
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    
+
+
+    function renderNotes(filteredData = notesData) {
+        // 清除旧的笔记卡片
+        document.querySelectorAll('.note-event-card').forEach(card => card.remove());
+        
+        // 获取当前视图类型
+        const activeBtn = document.querySelector('.toggle-btn.active');
+        const viewType = activeBtn ? activeBtn.textContent.toLowerCase() : 'week';
+        
+        console.log('渲染' + viewType + '视图，共' + filteredData.length + '条笔记');
+
+        if (viewType === 'month') {
+            filteredData.forEach(note => {
+                const targetCell = document.querySelector(`[data-date="${note.date}"]`);
+                if (targetCell) {
+                    const eventsContainer = targetCell.querySelector('.month-day-events');
+                    if (eventsContainer) {
+                        renderMonthNote(note, eventsContainer, targetCell);
+                    }
+                }
+            });
+        } else {
+            // 周视图和日视图：按日期分组处理重叠
+            const notesByDate = {};
+            filteredData.forEach(note => {
+                if (!notesByDate[note.date]) notesByDate[note.date] = [];
+                notesByDate[note.date].push(note);
+            });
+
+            for (const date in notesByDate) {
+                const dayNotes = notesByDate[date];
+                const dayCols = document.querySelectorAll('.day-col');
+                const targetCol = Array.from(dayCols).find(col => col.dataset.date === date);
+                
+                if (targetCol) {
+                    // 区分有时间的笔记和没时间的笔记
+                    // 只要有开始时间，就视为有位置的笔记
+                    const timedNotes = dayNotes.filter(n => n.start && n.start.trim() !== "");
+                    const nonTimedNotes = dayNotes.filter(n => !n.start || n.start.trim() === "");
+
+                    // 处理有位置的笔记（检测重叠并并排显示）
+                    renderTimedNotes(timedNotes, targetCol);
+
+                    // 处理无时间的笔记（简单堆叠在顶部）
+                    nonTimedNotes.forEach((note, index) => {
+                        renderMonthNote(note, targetCol, null, index);
+                    });
+                }
+            }
+        }
+        
+        // 重新绑定点击事件
+        setTimeout(() => {
+            addTimeSlotClickEvents();
+            addMonthCellClickEvents();
+        }, 50);
+    }
+
+    function renderTimedNotes(notes, targetCol) {
+        if (notes.length === 0) return;
+
+        // 预处理：对于 start === end 的笔记，在布局计算时给予 1 小时的虚拟时长
+        const processedNotes = notes.map(n => {
+            if (n.start === n.end) {
+                const [h, m] = n.start.split(':').map(Number);
+                const endH = (h + 1).toString().padStart(2, '0');
+                return { ...n, _displayEnd: `${endH}:${m.toString().padStart(2, '0')}` };
+            }
+            return { ...n, _displayEnd: n.end };
+        });
+
+        // 按开始时间排序
+        processedNotes.sort((a, b) => a.start.localeCompare(b.start));
+
+        // 将笔记划分为重叠的簇（Cluster）
+        const clusters = [];
+        let currentCluster = [];
+        let clusterEnd = null;
+
+        processedNotes.forEach(note => {
+            if (currentCluster.length > 0 && note.start >= clusterEnd) {
+                clusters.push(currentCluster);
+                currentCluster = [];
+                clusterEnd = null;
+            }
+            currentCluster.push(note);
+            if (clusterEnd === null || note._displayEnd > clusterEnd) {
+                clusterEnd = note._displayEnd;
+            }
+        });
+        if (currentCluster.length > 0) clusters.push(currentCluster);
+
+        // 对每个簇进行布局
+        clusters.forEach(cluster => {
+            const columns = [];
+            cluster.forEach(note => {
+                let placed = false;
+                for (let i = 0; i < columns.length; i++) {
+                    const lastInCol = columns[i][columns[i].length - 1];
+                    if (note.start >= lastInCol._displayEnd) {
+                        columns[i].push(note);
+                        placed = true;
+                        break;
+                    }
+                }
+                if (!placed) {
+                    columns.push([note]);
+                }
+            });
+
+            const numCols = columns.length;
+            columns.forEach((col, colIndex) => {
+                col.forEach(note => {
+                    renderSingleNote(note, targetCol, colIndex, numCols);
+                });
+            });
+        });
+    }
+
+    function renderSingleNote(note, targetCol, colIndex = 0, totalCols = 1) {
+        try {
+            const startParts = note.start.split(':');
+            const endParts = (note.start === note.end ? note._displayEnd : note.end).split(':');
+            const startHour = parseInt(startParts[0]);
+            const startMin = parseInt(startParts[1]);
+            const endHour = parseInt(endParts[0]);
+            const endMin = parseInt(endParts[1]);
+            
+            let displayStartHour = startHour;
+            
+            if (displayStartHour < 8 || displayStartHour > 20) {
+                displayStartHour = 8;
+            }
+            
+            const slotHeight = 100; // 与CSS中的 .time-slot 高度保持一致
+            const top = (displayStartHour - 8) * (slotHeight / 3) + (startMin / 60) * (slotHeight / 3) + 90;
+            
+            // 计算持续时间
+            let duration = (endHour - startHour) + (endMin - startMin) / 60;
+            // 如果持续时间太短或为0，给一个最小高度
+            const height = Math.max(duration * (slotHeight / 3), 45);
+
+            const card = document.createElement('div');
+            card.className = 'note-event-card';
+            card.style.position = 'absolute';
+            card.style.top = top + 'px';
+            card.style.height = height + 'px';
+            
+            // 计算宽度和位置 - 使用百分比以适应响应式
+            const widthPercent = 100 / totalCols;
+            const leftPercent = colIndex * widthPercent;
+            card.style.left = `calc(${leftPercent}% + 5px)`;
+            card.style.right = `calc(${100 - leftPercent - widthPercent}% + 5px)`;
+            
+            card.style.background = note.color;
+            card.style.zIndex = '10';
+            card.onclick = () => location.href = note.editUrl;
+            
+            const r = parseInt(note.color.slice(1,3), 16);
+            const g = parseInt(note.color.slice(3,5), 16);
+            const b = parseInt(note.color.slice(5,7), 16);
+            const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+            if (brightness < 128) {
+                card.style.color = '#fff';
+            } else {
+                card.style.color = '#1B2559';
+            }
+
+            // 如果是无时长笔记，不显示时间范围，只显示开始时间
+            const timeDisplay = note.start === note.end ? note.start : `${note.start} - ${note.end}`;
+
+            card.innerHTML = `
+                <div class="event-title" title="${note.title}">${note.title}</div>
+                <div class="event-time">${timeDisplay}</div>
+            `;
+            targetCol.appendChild(card);
+        } catch (error) {
+            console.error('渲染笔记出错：', error);
+        }
+    }
+    
+    function renderMonthNote(note, container, targetElement = null, stackIndex = 0) {
+        const card = document.createElement('div');
+        card.className = 'note-event-card';
+        
+        const activeBtn = document.querySelector('.toggle-btn.active');
+        const viewType = activeBtn ? activeBtn.textContent.toLowerCase() : 'week';
+        
+        if (viewType === 'month' || container.classList.contains('month-day-events')) {
+            card.style.position = 'static';
+            card.style.margin = '0';
+            card.style.height = 'auto';
+            card.style.minHeight = '30px';
+            card.style.width = '100%';
+        } else {
+            // 周视图和日视图中的无时间笔记：堆叠在顶部
+            card.style.position = 'absolute';
+            card.style.top = (95 + (stackIndex * 45)) + 'px'; 
+            card.style.left = '8px';
+            card.style.right = '8px';
+            card.style.height = 'auto';
+            card.style.minHeight = '40px';
+            card.style.zIndex = '11';
+        }
+        
+        card.style.background = note.color;
+        card.onclick = () => location.href = note.editUrl;
+        
+        const r = parseInt(note.color.slice(1,3), 16);
+        const g = parseInt(note.color.slice(3,5), 16);
+        const b = parseInt(note.color.slice(5,7), 16);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        if (brightness < 128) card.style.color = '#fff';
+
+        let timeText = (note.start && note.end && note.start !== note.end) ? 
+            `<div class="event-time">${note.start} - ${note.end}</div>` : '';
+
+        card.innerHTML = `
+            <div class="event-title" title="${note.title}">${note.title}</div>
+            ${timeText}
+        `;
+        
+        container.appendChild(card);
+    }
+
+    // 分类过滤
+    document.querySelectorAll('.category-item').forEach(item => {
+        item.addEventListener('click', function() {
+            // 更新active状态
+            document.querySelectorAll('.category-item').forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            
+            // 获取选中的分类
+            const category = this.dataset.category;
+            
+            // 过滤笔记数据
+            const filtered = category === 'all' 
+                ? notesData 
+                : notesData.filter(n => n.category === category);
+            
+            console.log('过滤分类：' + category + '，共' + filtered.length + '条笔记');
+            
+            // 重新渲染笔记
+            renderNotes(filtered);
+        });
+    });
+
+    // 视图切换功能 - 使用HTML跳转而不是JavaScript样式切换，确保服务器端正确渲染
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            // 阻止默认的onclick行为，使用我们自己的处理
+            e.preventDefault();
+            
+            // 获取视图类型
+            const viewType = this.textContent.toLowerCase();
+            
+            // 获取当前URL中的date参数
+            const urlParams = new URLSearchParams(window.location.search);
+            const date = urlParams.get('date') || new Date().toISOString().split('T')[0];
+            
+            // 跳转到包含正确参数的URL
+            window.location.href = `?date=${date}&view=${viewType}`;
+        });
+    });
+    
+    window.onload = () => {
+        renderNotes();
+        const container = document.querySelector('.schedule-container');
+        container.scrollTop = 80; 
+        
+        // 测试视图切换功能
+        console.log('页面加载完成，视图切换功能已初始化');
+        
+        // 为视图切换按钮添加点击事件，确保能正常工作
+        const toggleBtns = document.querySelectorAll('.toggle-btn');
+        console.log('找到' + toggleBtns.length + '个视图切换按钮');
+    };
+</script>
+{% endblock %}

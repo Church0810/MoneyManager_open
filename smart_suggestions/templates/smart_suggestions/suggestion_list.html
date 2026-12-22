@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}财务建议 - 向钱看{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'smart_suggestions/workspace.css' %}">{% endblock %}
+{% block content %}
+<div class="sw-page" data-suggestions-workspace data-home="{% url 'smart_suggestions:suggestion_list' %}">
+    <header class="sw-heading">
+        <div><h1>财务建议</h1><p>问自己的账单和预算，答案有账可查。</p></div>
+        <a class="sw-button" href="{% url 'smart_suggestions:history_list' %}"><i class="fas fa-history" aria-hidden="true"></i> 历史记录</a>
+    </header>
+    <section class="sw-panel sw-composer" aria-labelledby="sw-compose-title">
+        <div class="sw-line"><h2 id="sw-compose-title">想了解什么？</h2><span class="sw-muted">选个主题，或输入自己的问题</span></div>
+        <form method="post" id="sw-compose" data-async-submit data-has-report="{% if reports %}true{% else %}false{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="topic" value="{{ form.topic }}">
+            <div class="sw-quick" aria-label="快捷分析">
+                {% for key, preset in presets %}
+                    <button class="sw-button" type="button" data-topic="{{ key }}" data-question="{{ preset.1 }}" aria-pressed="{% if form.question == preset.1 %}true{% else %}false{% endif %}">
+                        <i class="fas {% if key == 'budget' %}fa-wallet{% elif key == 'anomaly' %}fa-search{% else %}fa-chart-line{% endif %}" aria-hidden="true"></i>
+                        {% if key == 'checkup' %}一键体检{% else %}{{ preset.0 }}{% endif %}
+                    </button>
+                {% endfor %}
+            </div>
+            <textarea id="sw-question" name="question" maxlength="300" required aria-label="输入财务问题" placeholder="例如：上月餐饮支出多少？本月支出比上月多吗？">{{ form.question }}</textarea>
+            <div class="sw-compose-controls">
+            <details class="sw-filters"{% if error %} open{% endif %}>
+                <summary><i class="fas fa-sliders-h" aria-hidden="true"></i> 日期和筛选 <span class="sw-muted" id="sw-range-label"></span></summary>
+                <div class="sw-filter-grid">
+                    <label>统计范围 <select name="time_range">{% for code, label in range_choices %}<option value="{{ code }}"{% if form.time_range == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                    <label data-date>开始日期 <input type="date" name="start_date" value="{{ form.start_date }}" max="{{ today|date:'Y-m-d' }}"></label>
+                    <label data-date>结束日期 <input type="date" name="end_date" value="{{ form.end_date }}" max="{{ today|date:'Y-m-d' }}"></label>
+                    <label>支出类目 <select name="expense_category"><option value="">全部支出类目</option>{% for code, label in expense_choices %}<option value="{{ code }}"{% if form.expense_category == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                    <label>收入类目 <select name="income_category"><option value="">全部收入类目</option>{% for code, label in income_choices %}<option value="{{ code }}"{% if form.income_category == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                    <label>预算周期 <select name="budget_period"><option value="">全部预算周期</option>{% for code, label in budget_choices %}<option value="{{ code }}"{% if form.budget_period == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                    <button class="sw-button" type="button" id="sw-reset">重置筛选</button>
+                </div>
+                <p class="sw-muted">问题中明确的日期优先；未指定时使用这里的日期。排行与最大单笔支出覆盖全部支出类目，指定类目支出以问题中的类目为准。预算按自身周期统计，截止至所选结束日。</p>
+            </details>
+            <button class="sw-button sw-primary sw-generate" type="submit">查询账单</button>
+            </div>
+            {% if error %}<p class="sw-notice" role="alert">{{ error }}</p>{% endif %}
+            <p role="status" id="sw-status" class="sw-muted"></p>
+        </form>
+    </section>
+    <div class="sw-layout">
+        <div class="sw-stack" id="suggestion-report">
+                {% for item, report in reports %}
+                    {% include 'smart_suggestions/_workspace_report.html' %}
+                {% empty %}
+                    <section class="sw-panel sw-empty"><span class="sw-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span><h2>还没有分析结果</h2><p>选一个主题或输入问题，生成后在这里查看依据和可采取的下一步。</p><a class="sw-link" href="{% url 'ai_assistant:page' %}">去 AI 记账 <span aria-hidden="true">›</span></a></section>
+                {% endfor %}
+        </div>
+        <aside class="sw-stack sw-aside" aria-label="关联账单与历史">
+            <section class="sw-panel sw-evidence-panel" id="sw-evidence" aria-labelledby="sw-evidence-title">
+                <h2 id="sw-evidence-title" tabindex="-1"><i class="fas fa-receipt" aria-hidden="true"></i> 关联账单</h2>
+                <div data-evidence-slot><p class="sw-muted">点击答案里的「查看依据」，这里会显示同一时间范围和类目的账单。</p></div>
+                <p class="sw-muted" data-evidence-status role="status"></p>
+            </section>
+            <section class="sw-panel" aria-labelledby="sw-history-title">
+                <div class="sw-line"><h2 id="sw-history-title">近期历史</h2><a class="sw-link" href="{% url 'smart_suggestions:history_list' %}">全部</a></div>
+                <ul class="sw-history">
+                    {% for conversation in history_conversations %}
+                        <li><a href="?conv_id={{ conversation.pk }}#suggestion-report"{% if conversation.pk == selected_conversation.pk %} aria-current="true"{% endif %}><span>{{ conversation.title }}</span><small>{{ conversation.created_at|date:'m 月 d 日 H:i' }}</small></a></li>
+                    {% empty %}<li class="sw-muted">生成的建议会保存在这里。</li>{% endfor %}
+                </ul>
+            </section>
+            <section class="sw-panel sw-boundary"><h2>数据说明</h2><p>金额和占比由系统计算。千问可辅助理解问法和解释结果，缺少依据时会直接说明。建议不会自动修改账单或预算。</p></section>
+        </aside>
+    </div>
+    {% if selected_conversation %}
+    <dialog id="sw-manage" class="sw-dialog" aria-labelledby="sw-manage-title">
+        <form data-async-submit data-manage-form data-url="{% url 'smart_suggestions:conversation_manage' selected_conversation.pk %}">
+            <div class="sw-line"><h2 id="sw-manage-title">管理报告</h2><button class="sw-button" type="button" data-close>关闭</button></div>
+            <label data-title-field>报告名称 <input name="title" value="{{ selected_conversation.title }}" maxlength="200"></label>
+            <p data-delete-warning hidden>删除后，这份建议及其反馈将无法找回。</p>
+            <p role="status" data-result></p>
+            <button class="sw-button sw-primary" type="submit">确定</button>
+        </form>
+    </dialog>
+    {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'smart_suggestions/workspace.js' %}" defer></script>{% endblock %}

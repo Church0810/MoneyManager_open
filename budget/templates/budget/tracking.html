@@ -1,0 +1,629 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+
+{% block title %}储蓄目标 - 向钱看{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="color: var(--text-light); margin-bottom: 0;"><i class="fas fa-sack-dollar"></i> 储蓄目标</h2>
+        <!-- 添加储蓄目标按钮 -->
+        <button class="btn btn-primary" onclick="document.getElementById('add-goal-modal').style.display='block'">
+            <i class="fas fa-plus"></i> 添加储蓄目标
+        </button>
+    </div>
+    
+    <!-- 筛选控件 -->
+    <div class="glass-dark" style="padding: 20px; border-radius: var(--glass-radius); margin-bottom: 20px; transition: all 0.3s ease; border: 1px solid rgba(255, 255, 255, 0.1);">
+        <form method="GET" action="{% url 'budget:budget_tracking' %}" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+            <!-- 状态筛选开关 -->
+            <div style="flex: 1; min-width: min(100%, 300px); display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
+                <h4 style="color: var(--text-light); margin: 0; width: 100%; font-size: 1.1rem; font-weight: 600;">状态筛选</h4>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-light); font-weight: 500;">
+                        <input type="checkbox" name="status" value="expired" {% if 'expired' in status_filter %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #667eea;">
+                        <span>过期</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-light); font-weight: 500;">
+                        <input type="checkbox" name="status" value="success" {% if 'success' in status_filter %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #667eea;">
+                        <span>成功</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-light); font-weight: 500;">
+                        <input type="checkbox" name="status" value="failed" {% if 'failed' in status_filter %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #667eea;">
+                        <span>失败</span>
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-light); font-weight: 500;">
+                        <input type="checkbox" name="status" value="ongoing" {% if 'ongoing' in status_filter %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #667eea;">
+                        <span>进行中</span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- 日期范围筛选 -->
+            <div style="flex: 1; min-width: min(100%, 400px); display: flex; flex-wrap: wrap; gap: 15px; align-items: center;">
+                <h4 style="color: var(--text-light); margin: 0; width: 100%; font-size: 1.1rem; font-weight: 600;">时间范围</h4>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap; width: 100%;">
+                    <div style="flex: 1; min-width: min(100%, 180px);">
+                        <label for="start_date" style="display: block; color: var(--text-light); font-weight: 500; margin-bottom: 5px; font-size: 0.9rem;">开始日期</label>
+                        <input type="date" id="start_date" name="start_date" value="{{ start_date_filter }}" 
+                               style="padding: 10px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 0.9rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                    </div>
+                    <div style="flex: 1; min-width: min(100%, 180px);">
+                        <label for="end_date" style="display: block; color: var(--text-light); font-weight: 500; margin-bottom: 5px; font-size: 0.9rem;">结束日期</label>
+                        <input type="date" id="end_date" name="end_date" value="{{ end_date_filter }}" 
+                               style="padding: 10px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 0.9rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 筛选按钮 -->
+            <div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary" style="padding: 10px 24px; border: none; border-radius: 25px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
+                    <i class="fas fa-filter"></i> 应用筛选
+                </button>
+                <a href="{% url 'budget:budget_tracking' %}" class="btn btn-secondary" style="padding: 10px 24px; border: none; border-radius: 25px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease; background: rgba(255, 255, 255, 0.1); color: var(--text-light); border: 1px solid rgba(255, 255, 255, 0.2);">
+                    <i class="fas fa-times"></i> 重置
+                </a>
+            </div>
+        </form>
+    </div>
+    
+
+    
+    <!-- 添加储蓄目标模态框 -->
+    <div id="add-goal-modal" class="modal" style="display: none;">
+        <div class="modal-content" style="background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4); color: var(--text-light);">
+
+            <h3 style="color: var(--text-light); margin-top: 0; margin-bottom: 20px; text-align: center;"><i class="fas fa-sack-dollar"></i> 添加储蓄目标</h3>
+            
+            <form method="POST" action="{% url 'budget:add_savings_goal' %}" style="display: flex; flex-direction: column; gap: 20px;">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="name" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">储蓄名称</label>
+                    <input type="text" id="name" name="name" required
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; color: var(--text-light); transition: all 0.3s ease;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="period" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">周期</label>
+                    <select id="period" name="period" required
+                            style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease; appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23f9fafb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>'); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;">
+                        <option value="daily" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);">每日</option>
+                        <option value="weekly" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);">每周</option>
+                        <option value="monthly" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);">每月</option>
+                        <option value="quarterly" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);">每季度</option>
+                        <option value="annual" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);">每年</option>
+                        <option value="custom" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);">自定义</option>
+                    </select>
+                </div>
+                
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label for="start_date" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">开始日期</label>
+                        <input type="date" id="goal_start_date" name="start_date" required
+                               style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                    </div>
+                    
+                    <div class="form-group" style="flex: 1; min-width: 200px;">
+                        <label for="end_date" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">结束日期</label>
+                        <input type="date" id="goal_end_date" name="end_date" required
+                               style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amount" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">目标金额</label>
+                    <input type="number" id="amount" name="target_amount" step="0.01" min="0" required
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; color: var(--text-light); transition: all 0.3s ease;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="disposable_amount" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">可支配金额</label>
+                    <input type="number" id="disposable_amount" name="disposable_amount" step="0.01" min="0" 
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; color: var(--text-light); transition: all 0.3s ease;">
+                </div>
+                
+                <div class="btn-group" style="justify-content: center; gap: 15px; margin-top: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('add-goal-modal').style.display='none'" style="padding: 12px 24px; border: none; border-radius: 25px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease; background: rgba(255, 255, 255, 0.1); color: var(--text-light); border: 1px solid rgba(255, 255, 255, 0.2);">
+                        <i class="fas fa-times"></i> 取消
+                    </button>
+                    <button type="submit" class="btn btn-primary" style="padding: 12px 24px; border: none; border-radius: 25px; font-size: 1rem; font-weight: 500; cursor: pointer; transition: all 0.3s ease; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
+                        <i class="fas fa-save"></i> 保存
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <style>
+        /* 添加焦点效果 */
+        #add-goal-modal input:focus,
+        #add-goal-modal select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        /* 优化模态框动画 */
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        #add-goal-modal .modal-content {
+            animation: slideIn 0.3s ease;
+        }
+        
+        /* 优化按钮悬停效果 */
+        #add-goal-modal .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* 优化表单标签样式 */
+        #add-goal-modal label {
+            transition: all 0.3s ease;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            #add-goal-modal .modal-content {
+                width: 95%;
+                margin: 10% auto;
+            }
+            
+            #add-goal-modal .form-group {
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+    
+    {% url 'budget:budget_tracking' as tracking_url %}
+    {% include 'date_range_error.html' with date_reset_url=tracking_url %}
+    {% if savings_goals %}
+        <div style="max-height: 700px; overflow-y: auto; padding-right: 10px; scrollbar-width: thin; scrollbar-color: rgba(102, 126, 234, 0.5) rgba(17, 24, 39, 0.5);">
+            <!-- 自定义滚动条样式 -->
+            <style>
+                /* WebKit浏览器 (Chrome, Safari) */
+                div::-webkit-scrollbar {
+                    width: 8px;
+                }
+                
+                div::-webkit-scrollbar-track {
+                    background: rgba(17, 24, 39, 0.5);
+                    border-radius: 4px;
+                }
+                
+                div::-webkit-scrollbar-thumb {
+                    background: rgba(102, 126, 234, 0.5);
+                    border-radius: 4px;
+                }
+                
+                div::-webkit-scrollbar-thumb:hover {
+                    background: rgba(102, 126, 234, 0.8);
+                }
+            </style>
+            {% for item in savings_goals %}
+            <div class="glass-dark savings-goal-card {% if item.status == 'failed' %}goal-failed{% elif item.status == 'success' %}goal-success{% else %}goal-active{% endif %}" style="padding: 25px; border-radius: var(--glass-radius); margin-bottom: 20px; transition: all 0.3s ease; border: 1px solid rgba(255, 255, 255, 0.1); position: relative; overflow: hidden;">
+                <!-- 水印效果 -->
+                {% if item.status == 'success' or item.status == 'failed' %}
+                    <div class="goal-watermark {% if item.status == 'success' %}watermark-success{% else %}watermark-failed{% endif %}" 
+                         data-text="{% if item.status == 'success' %}成功{% else %}失败{% endif %}"></div>
+                {% endif %}
+                <!-- 添加悬停效果 -->
+                <div onmouseenter="this.parentElement.style.transform='translateY(-2px)'; this.parentElement.style.boxShadow='0 12px 40px rgba(0, 0, 0, 0.5)'; this.parentElement.style.borderColor='rgba(102, 126, 234, 0.5)';" onmouseleave="this.parentElement.style.transform='translateY(0)'; this.parentElement.style.boxShadow='var(--dark-glass-shadow)'; this.parentElement.style.borderColor='rgba(255, 255, 255, 0.1)';">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                        <h3 style="color: var(--text-light); margin: 0; font-size: 1.3rem; font-weight: 600;">{{ item.goal.name }}</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            {% if item.expired %}
+                                <span style="background: linear-gradient(135deg, #ff9500 0%, #ff5e3a 100%); padding: 8px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: 500; box-shadow: 0 4px 15px rgba(255, 149, 0, 0.3);">
+                                    过期
+                                </span>
+                            {% endif %}
+                            <span style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: 500; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
+                                {{ item.goal.get_period_display }}
+                            </span>
+                            <!-- 状态标签 -->
+                            <span class="goal-status-label {% if item.status == 'failed' %}status-failed{% elif item.status == 'success' %}status-success{% else %}status-active{% endif %}">
+                                {{ item.status_text }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 1rem;">
+                        <span style="color: var(--text-muted);">目标金额</span>
+                        <span style="color: var(--text-light); font-weight: 600;">¥{{ item.goal.target_amount|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 1rem;">
+                        <span style="color: var(--text-muted);">当前储蓄</span>
+                        <span style="color: #4cd964; font-weight: 600;">¥{{ item.current_amount|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 1rem;">
+                        <span style="color: var(--text-muted);">可支配金额</span>
+                        <span style="color: #667eea; font-weight: 600;">¥{{ item.goal.disposable_amount|floatformat:2 }}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 1rem;">
+                        <span style="color: var(--text-muted);">剩余金额</span>
+                        <span style="color: #fa709a; font-weight: 600;">¥{{ item.remaining|floatformat:2 }}</span>
+                    </div>
+                    {% if item.current_amount >= item.goal.target_amount %}
+                    <p style="color: var(--success);">已达到储蓄金额目标</p>
+                    {% endif %}
+                        
+                        <!-- 储蓄进度条 - 添加动画效果 -->
+                        <div style="width: 100%; height: 20px; background: rgba(255, 255, 255, 0.1); border-radius: 15px; overflow: hidden; margin-bottom: 10px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);">
+                            {% with progress=item.goal.get_progress %}
+                                {% if progress <= 30 %}
+                                    <div style="width: {{ progress }}%; height: 100%; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 15px; transition: width 1s ease-out; position: relative; overflow: hidden;">
+                                        <div style="position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent); animation: shimmer 2s infinite;"></div>
+                                    </div>
+                                {% elif progress <= 70 %}
+                                    <div style="width: {{ progress }}%; height: 100%; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 15px; transition: width 1s ease-out; position: relative; overflow: hidden;">
+                                        <div style="position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent); animation: shimmer 2s infinite;"></div>
+                                    </div>
+                                {% elif progress <= 100 %}
+                                    <div style="width: {{ progress }}%; height: 100%; background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); border-radius: 15px; transition: width 1s ease-out; position: relative; overflow: hidden;">
+                                        <div style="position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent); animation: shimmer 2s infinite;"></div>
+                                    </div>
+                                {% else %}
+                                    <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%); border-radius: 15px; transition: width 1s ease-out; position: relative; overflow: hidden;">
+                                        <div style="position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent); animation: shimmer 2s infinite;"></div>
+                                    </div>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                            <span style="font-size: 1rem; color: var(--text-light); font-weight: 600;">进度: {{ item.goal.get_progress|floatformat:1 }}%</span>
+                            <span style="color: var(--text-secondary); font-size: 0.9rem; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-calendar-alt"></i> {{ item.goal.start_date|date:"Y/m/d" }} 至 {{ item.goal.end_date|date:"Y/m/d" }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+                        <a href="{% url 'budget:savings_goal_detail' item.goal.id %}" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.9rem; font-weight: 500; background: rgba(255, 255, 255, 0.1); color: var(--text-light); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 25px; transition: all 0.3s ease;">
+                            <i class="fas fa-eye"></i> 查看详情
+                        </a>
+                        <a href="{% url 'budget:savings_goal_edit' item.goal.id %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary" style="padding: 8px 18px; font-size: 0.9rem; font-weight: 500; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 25px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
+                            <i class="fas fa-edit"></i> 编辑目标
+                        </a>
+                        <a href="javascript:void(0)" class="btn btn-danger delete-goal-btn" data-id="{{ item.goal.id }}" data-name="{{ item.goal.name }}" style="padding: 8px 18px; font-size: 0.9rem; font-weight: 500; background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%); color: white; border: none; border-radius: 25px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);">
+                            <i class="fas fa-trash"></i> 删除
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% elif not date_filter.errors %}
+        <div class="glass-dark" style="padding: 50px 30px; border-radius: var(--glass-radius); text-align: center; transition: all 0.3s ease; border: 1px solid rgba(255, 255, 255, 0.1);">
+            <div onmouseenter="this.parentElement.style.transform='translateY(-2px)'; this.parentElement.style.boxShadow='0 12px 40px rgba(0, 0, 0, 0.5)'; this.parentElement.style.borderColor='rgba(102, 126, 234, 0.5)';" onmouseleave="this.parentElement.style.transform='translateY(0)'; this.parentElement.style.boxShadow='var(--dark-glass-shadow)'; this.parentElement.style.borderColor='rgba(255, 255, 255, 0.1)';">
+                <i class="fas fa-info-circle" style="font-size: 5rem; color: var(--text-secondary); margin-bottom: 25px; opacity: 0.8;"></i>
+                <h3 style="color: var(--text-light); margin-bottom: 15px; font-size: 1.5rem; font-weight: 600;">暂无储蓄目标</h3>
+                <p style="color: var(--text-secondary); margin-bottom: 30px; font-size: 1.1rem; line-height: 1.6;">您还没有创建任何储蓄目标，点击上方"添加储蓄目标"按钮创建您的第一个储蓄目标，开始您的储蓄计划吧！</p>
+                <button class="btn btn-primary" onclick="document.getElementById('add-goal-modal').style.display='block'" style="padding: 12px 30px; font-size: 1.1rem; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 30px; transition: all 0.3s ease; box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);">
+                    <i class="fas fa-plus"></i> 添加第一个储蓄目标
+                </button>
+            </div>
+        </div>
+    {% endif %}
+    
+    <style>
+        /* 添加进度条动画效果 */
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        /* 优化按钮悬停效果 */
+        .btn:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3) !important;
+        }
+        
+        /* 优化空状态按钮悬停效果 */
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%) !important;
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.5) !important;
+        }
+        
+        /* 储蓄目标状态样式 */
+        .goal-status-label {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* 活跃状态标签 */
+        .status-active {
+            background: linear-gradient(135deg, #4cd964 0%, #34c759 100%);
+            color: white;
+        }
+        
+        /* 过期状态标签 */
+        .status-expired {
+            background: linear-gradient(135deg, #ff3b30 0%, #ff453a 100%);
+            color: white;
+        }
+        
+        /* 活跃卡片样式 */
+        .goal-active {
+            transition: all 0.3s ease;
+        }
+        
+        /* 过期卡片样式 - 变灰效果 */
+        .goal-expired {
+            filter: grayscale(0.7); /* 降低饱和度，变灰效果 */
+            opacity: 0.9;
+            transition: all 0.3s ease;
+        }
+        
+        /* 水印效果样式 - 印章式 */
+        .goal-watermark {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            width: 180px;
+            height: 180px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0.25; /* 加深印章透明度 */
+            z-index: 1;
+            pointer-events: none;
+            transform: rotate(15deg);
+        }
+        
+        /* 印章基础样式 */
+        .goal-watermark::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 8px solid currentColor;
+            box-sizing: border-box;
+        }
+        
+        /* 中间文字样式 */
+        .goal-watermark::after {
+            content: attr(data-text);
+            position: absolute;
+            font-size: 3rem;
+            font-weight: 900;
+            text-align: center;
+        }
+        
+        /* 成功水印样式 */
+        .watermark-success {
+            color: #34c759; /* 加深成功颜色 */
+        }
+        
+        /* 失败水印样式 */
+        .watermark-failed {
+            color: #ff3b30; /* 加深失败颜色 */
+        }
+        
+        /* 过期卡片基础样式 */
+        .goal-success, .goal-failed {
+            filter: grayscale(0.7); /* 过期卡片变灰色 */
+            opacity: 0.9;
+            transition: all 0.3s ease;
+        }
+        
+        /* 成功卡片样式 */
+        .goal-success {
+            border-color: rgba(76, 217, 100, 0.5) !important;
+            box-shadow: 0 0 30px rgba(76, 217, 100, 0.15) !important;
+        }
+        
+        /* 失败卡片样式 */
+        .goal-failed {
+            border-color: rgba(255, 107, 107, 0.5) !important;
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.15) !important;
+        }
+        
+        /* 正在进行卡片样式 */
+        .goal-active {
+            border-color: rgba(102, 126, 234, 0.5) !important;
+        }
+        
+        /* 卡片悬停效果增强 */
+        .savings-goal-card:hover {
+            transform: translateY(-5px) !important;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5) !important;
+            transition: all 0.3s ease;
+        }
+        
+        /* 过期卡片悬停效果 */
+        .goal-success:hover, .goal-failed:hover {
+            filter: grayscale(0.3); /* 悬停时稍微恢复色彩 */
+            opacity: 1;
+        }
+        
+        /* 状态标签样式 */
+        .goal-status-label {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* 成功状态标签 */
+        .status-success {
+            background: linear-gradient(135deg, #4cd964 0%, #34c759 100%);
+            color: white;
+        }
+        
+        /* 失败状态标签 */
+        .status-failed {
+            background: linear-gradient(135deg, #ff3b30 0%, #ff453a 100%);
+            color: white;
+        }
+        
+        /* 正在进行状态标签 */
+        .status-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+    </style>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        // 关闭模态框
+        window.onclick = function(event) {
+            const modal = document.getElementById('add-goal-modal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+        
+        // 根据周期自动设置开始和结束日期
+        function updateDateRange() {
+            const periodSelect = document.getElementById('period');
+            const startDateInput = document.getElementById('goal_start_date');
+            const endDateInput = document.getElementById('goal_end_date');
+            
+            const selectedPeriod = periodSelect.value;
+            const today = new Date();
+            
+            // 格式化日期为YYYY-MM-DD
+            function formatDate(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+            
+            // 获取本月第一天
+            function getFirstDayOfMonth(date) {
+                return new Date(date.getFullYear(), date.getMonth(), 1);
+            }
+            
+            // 获取本月最后一天
+            function getLastDayOfMonth(date) {
+                return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+            }
+            
+            // 获取本周第一天（周一）
+            function getFirstDayOfWeek(date) {
+                const day = date.getDay();
+                const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+                return new Date(date.setDate(diff));
+            }
+            
+            // 获取本周最后一天（周日）
+            function getLastDayOfWeek(date) {
+                const firstDay = getFirstDayOfWeek(new Date(date));
+                return new Date(firstDay.setDate(firstDay.getDate() + 6));
+            }
+            
+            // 获取本季度第一天
+            function getFirstDayOfQuarter(date) {
+                const quarter = Math.floor(date.getMonth() / 3);
+                return new Date(date.getFullYear(), quarter * 3, 1);
+            }
+            
+            // 获取本季度最后一天
+            function getLastDayOfQuarter(date) {
+                const quarter = Math.floor(date.getMonth() / 3);
+                return new Date(date.getFullYear(), (quarter + 1) * 3, 0);
+            }
+            
+            // 获取本年第一天
+            function getFirstDayOfYear(date) {
+                return new Date(date.getFullYear(), 0, 1);
+            }
+            
+            // 获取本年最后一天
+            function getLastDayOfYear(date) {
+                return new Date(date.getFullYear(), 11, 31);
+            }
+            
+            // 根据周期设置日期范围
+            switch(selectedPeriod) {
+                case 'daily':
+                    // 每日：开始日期=结束日期=当天
+                    const todayFormatted = formatDate(today);
+                    startDateInput.value = todayFormatted;
+                    endDateInput.value = todayFormatted;
+                    break;
+                case 'weekly':
+                    // 每周：开始日期=本周一，结束日期=本周日
+                    startDateInput.value = formatDate(getFirstDayOfWeek(today));
+                    endDateInput.value = formatDate(getLastDayOfWeek(today));
+                    break;
+                case 'monthly':
+                    // 每月：开始日期=本月1日，结束日期=本月最后一天
+                    startDateInput.value = formatDate(getFirstDayOfMonth(today));
+                    endDateInput.value = formatDate(getLastDayOfMonth(today));
+                    break;
+                case 'quarterly':
+                    // 每季度：开始日期=本季度第一天，结束日期=本季度最后一天
+                    startDateInput.value = formatDate(getFirstDayOfQuarter(today));
+                    endDateInput.value = formatDate(getLastDayOfQuarter(today));
+                    break;
+                case 'annual':
+                    // 每年：开始日期=本年1月1日，结束日期=本年12月31日
+                    startDateInput.value = formatDate(getFirstDayOfYear(today));
+                    endDateInput.value = formatDate(getLastDayOfYear(today));
+                    break;
+                case 'custom':
+                    // 自定义：保留当前值
+                    break;
+            }
+        }
+        
+        // 为周期选择器添加change事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            const periodSelect = document.getElementById('period');
+            if (periodSelect) {
+                periodSelect.addEventListener('change', updateDateRange);
+            }
+            
+            // 为添加储蓄目标按钮添加点击事件，初始化日期
+            const addGoalBtn = document.querySelector('button.btn-primary[onclick*="add-goal-modal"]');
+            if (addGoalBtn) {
+                addGoalBtn.addEventListener('click', function() {
+                    // 延迟一下，确保模态框已经显示
+                    setTimeout(function() {
+                        // 设置默认值为每日
+                        document.getElementById('period').value = 'daily';
+                        // 更新日期范围
+                        updateDateRange();
+                    }, 100);
+                });
+            }
+
+            // 全局删除逻辑
+            document.querySelectorAll('.delete-goal-btn').forEach(btn => {
+                btn.addEventListener('click', async function(e) {
+                    const { id, name } = this.dataset;
+                    const confirmed = await QConfirm.show({
+                        title: '删除储蓄目标',
+                        message: `确定要删除储蓄目标 "${name}" 吗？此操作不可恢复。`,
+                        type: 'danger',
+                        confirmText: '确定删除',
+                        cancelText: '取消'
+                    });
+                    
+                    if (confirmed) {
+                        window.location.href = `/budget/savings-goal/delete/${id}/`;
+                    }
+                });
+            });
+        });
+    </script>
+{% endblock %}

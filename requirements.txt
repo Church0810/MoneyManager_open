@@ -1,0 +1,11 @@
+django==3.1.12
+pandas
+numpy
+openpyxl
+pymysql
+openai==2.48.0
+pillow
+django-extensions
+requests
+cryptography
+jsonschema==4.23.0

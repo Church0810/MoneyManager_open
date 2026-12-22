@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}回答关联记录 - 向钱看{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'ai_assistant/assistant.css' %}">{% endblock %}
+{% block content %}
+<div class="assistant-page">
+<h1>回答关联记录</h1><p>{{ message }}</p><h2>当前查询口径</h2><p>{{ period_text }}{{ scope }}</p>
+<h2>后端核算结果</h2><pre>{{ facts }}</pre><div class="assistant-table" role="region" aria-label="关联账单，可横向滚动" tabindex="0"><table><thead><tr><th>编号</th><th>日期</th><th>方向</th><th>类目</th><th>金额</th></tr></thead>
+<tbody>{% for record in records %}<tr><td>{{ record.id }}</td><td>{{ record.trade_time|date:'Y-m-d H:i' }}</td><td>{{ record.bill_type }}</td><td>{{ record.category }}</td><td>{{ record.amount }}</td></tr>{% empty %}<tr><td colspan="5">该时间段/类目暂无记录。</td></tr>{% endfor %}</tbody></table></div>
+<a href="{% url 'ai_assistant:page' %}">返回 AI 助手</a>
+</div>
+{% endblock %}

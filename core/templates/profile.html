@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}个人中心 - 向钱看{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="account-profile">
+    <header class="profile-heading">
+        <div>
+            <h1>个人中心</h1>
+            <p>管理个人资料、账号安全和记账数据。</p>
+        </div>
+        <a href="{% url 'analytics:dashboard' %}" class="profile-button profile-back">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> 返回仪表盘
+        </a>
+    </header>
+
+    <section class="profile-surface profile-overview" aria-label="账户概览">
+        <div class="profile-identity">
+            {% if profile.avatar %}
+                <img src="{{ profile.avatar.url }}" class="profile-avatar" id="currentAvatar" alt="个人头像">
+            {% else %}
+                <span class="profile-avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+            {% endif %}
+            <div class="profile-identity-text">
+                <h2>{{ profile.nickname|default:user.username }}</h2>
+                <p>注册于 {{ user.date_joined|date:"Y-m-d" }}</p>
+            </div>
+            <button type="button" class="profile-button profile-avatar-trigger" data-bs-toggle="modal" data-bs-target="#avatarModal">
+                <i class="fas fa-camera" aria-hidden="true"></i> 更换头像
+            </button>
+        </div>
+        <dl class="profile-stats">
+            <div>
+                <dt><i class="fas fa-file-invoice" aria-hidden="true"></i> 累计账单</dt>
+                <dd>{{ stats.total_bills }} <span>笔</span></dd>
+            </div>
+            <div>
+                <dt><i class="far fa-sticky-note" aria-hidden="true"></i> 财务小记</dt>
+                <dd>{{ stats.total_notes }} <span>条</span></dd>
+            </div>
+            <div>
+                <dt><i class="fas fa-wallet" aria-hidden="true"></i> 活跃预算</dt>
+                <dd>{{ stats.active_budgets }} <span>个</span></dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="profile-surface profile-settings" aria-label="个人设置">
+        <div class="nav profile-tabs" role="tablist" aria-label="个人设置">
+            <button class="active" id="v-pills-profile-tab" data-bs-toggle="tab" data-bs-target="#v-pills-profile"
+                    type="button" role="tab" aria-controls="v-pills-profile" aria-selected="true">
+                <i class="far fa-user" aria-hidden="true"></i> 基本资料
+            </button>
+            <button id="v-pills-security-tab" data-bs-toggle="tab" data-bs-target="#v-pills-security"
+                    type="button" role="tab" aria-controls="v-pills-security" aria-selected="false" tabindex="-1">
+                <i class="fas fa-shield-alt" aria-hidden="true"></i> 账号安全
+            </button>
+            <button id="v-pills-data-tab" data-bs-toggle="tab" data-bs-target="#v-pills-data"
+                    type="button" role="tab" aria-controls="v-pills-data" aria-selected="false" tabindex="-1">
+                <i class="fas fa-database" aria-hidden="true"></i> 数据管理
+            </button>
+        </div>
+        <div class="tab-content">
+            <div class="tab-pane active profile-pane" id="v-pills-profile" role="tabpanel" aria-labelledby="v-pills-profile-tab">
+                <h2>基本资料</h2>
+                <p>更新你的用户名、昵称和邮箱地址。</p>
+                <form method="post" action="{% url 'profile' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_profile">
+                    <div class="profile-fields">
+                        <div>
+                            <label for="profile-username">用户名</label>
+                            <input id="profile-username" type="text" class="form-control" name="username" value="{{ user.username }}" autocomplete="username" required>
+                        </div>
+                        <div>
+                            <label for="profile-nickname">昵称</label>
+                            <input id="profile-nickname" type="text" class="form-control" name="nickname" value="{{ profile.nickname|default:'' }}" autocomplete="nickname" placeholder="设置一个昵称">
+                        </div>
+                        <div class="profile-field-wide">
+                            <label for="profile-email">邮箱地址</label>
+                            <input id="profile-email" type="email" class="form-control" name="email" value="{{ user.email }}" autocomplete="email" required>
+                        </div>
+                    </div>
+                    <div class="profile-save">
+                        <button type="submit" class="profile-button profile-primary">
+                            <i class="fas fa-check" aria-hidden="true"></i> 保存修改
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="tab-pane profile-pane" id="v-pills-security" role="tabpanel" aria-labelledby="v-pills-security-tab">
+                <h2>账号安全</h2>
+                <p>修改密码，或管理用于找回账号的密保。</p>
+                <section class="profile-subsection" aria-labelledby="profile-password-heading">
+                    <h3 id="profile-password-heading">修改密码</h3>
+                    <form method="post" action="{% url 'profile' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="change_password">
+                        <div class="profile-fields">
+                            <div class="profile-field-wide">
+                                <label for="profile-old-password">当前密码</label>
+                                <input id="profile-old-password" type="password" class="form-control" name="old_password" autocomplete="current-password" required>
+                            </div>
+                            <div>
+                                <label for="profile-new-password">新密码</label>
+                                <input id="profile-new-password" type="password" class="form-control" name="new_password1" autocomplete="new-password" required>
+                            </div>
+                            <div>
+                                <label for="profile-confirm-password">确认新密码</label>
+                                <input id="profile-confirm-password" type="password" class="form-control" name="new_password2" autocomplete="new-password" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="profile-button profile-form-action">更新密码</button>
+                    </form>
+                </section>
+                <section class="profile-subsection" aria-labelledby="profile-security-heading">
+                    <h3 id="profile-security-heading">密保设置</h3>
+                    <p>{% if has_security_question %}已设置密保{% else %}尚未设置密保{% endif %}。更新密保需要验证当前登录密码。原答案不会显示。</p>
+                    <form method="post" action="{% url 'profile' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_security">
+                        <div class="profile-fields">
+                            <div class="profile-field-wide">
+                                <label for="security-current-password">当前登录密码</label>
+                                <input id="security-current-password" type="password" class="form-control" name="current_password" autocomplete="current-password" required>
+                            </div>
+                            <div>
+                                <label for="security-new-question">新密保问题</label>
+                                <input id="security-new-question" type="text" class="form-control" name="security_question" maxlength="200" required>
+                            </div>
+                            <div>
+                                <label for="security-new-answer">新密保答案</label>
+                                <input id="security-new-answer" type="password" class="form-control" name="security_answer" autocomplete="off" maxlength="200" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="profile-button profile-primary profile-form-action">保存密保设置</button>
+                    </form>
+                </section>
+            </div>
+
+            <div class="tab-pane profile-pane" id="v-pills-data" role="tabpanel" aria-labelledby="v-pills-data-tab">
+                <h2>数据管理</h2>
+                {% include 'core/_data_privacy.html' %}
+            </div>
+        </div>
+    </section>
+
+    <section class="profile-signout" aria-labelledby="profile-signout-heading">
+        <div>
+            <h2 id="profile-signout-heading">退出登录</h2>
+            <p>结束当前登录会话。</p>
+        </div>
+        <a href="{% url 'logout' %}" class="profile-button">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> 退出登录
+        </a>
+    </section>
+
+    <div class="modal fade" id="avatarModal" tabindex="-1" aria-labelledby="profile-avatar-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="profile-avatar-title">头像设置</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <form method="post" action="{% url 'profile' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="change_avatar">
+                    <div class="modal-body">
+                        {% if profile.avatar %}
+                            <img id="avatarPreview" class="profile-avatar profile-avatar-preview" src="{{ profile.avatar.url }}" alt="头像预览">
+                        {% else %}
+                            <img id="avatarPreview" class="profile-avatar profile-avatar-preview" alt="头像预览" hidden>
+                            <span id="avatarPreviewPlaceholder" class="profile-avatar profile-avatar-preview" aria-hidden="true">{{ user.username|first|upper }}</span>
+                        {% endif %}
+                        <label for="avatarInput">选择新头像</label>
+                        <input type="file" class="form-control" name="avatar" id="avatarInput" accept="image/*" aria-describedby="profile-avatar-hint" required>
+                        <p id="profile-avatar-hint">支持 JPG、PNG、GIF、WebP，不超过 2 MB。</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="profile-button" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="profile-button profile-primary">上传并应用</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/data_privacy.js' %}" defer></script>
+<script src="{% static 'js/profile.js' %}" defer></script>
+{% endblock %}

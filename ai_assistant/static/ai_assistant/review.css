@@ -1,0 +1,11 @@
+.monthly-review { max-width: 72rem; margin: 0 auto; }
+.monthly-review section { margin-block: 1.25rem; padding: 1rem; border-radius: 0.75rem; background: var(--card-bg, #fff); color: var(--text-main, #1b2559); }
+.review-totals { display: flex; flex-wrap: wrap; gap: 1rem 3rem; }
+.review-totals dd { font-size: 1.5rem; font-weight: 700; }
+.review-scroll { overflow-x: auto; }
+.monthly-review table { width: 100%; border-collapse: collapse; }
+.monthly-review th, .monthly-review td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border-color, rgba(112, 126, 174, 0.28)); }
+.review-findings li { margin-block: 0.75rem; }
+.review-findings dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+.monthly-review a { text-decoration: underline; }
+body.dark-mode .monthly-review a { color: var(--secondary-blue, #a3aed0); }

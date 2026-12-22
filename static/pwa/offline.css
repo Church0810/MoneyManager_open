@@ -1,0 +1,5 @@
+html { font: 100%/1.6 system-ui, sans-serif; color: #192754; background: #f4f6ff; }
+body { margin: 0; padding: clamp(1rem, 6vw, 4rem); }
+main { max-width: 35rem; margin: 5vh auto; padding: clamp(1rem, 5vw, 2.5rem); background: white; border-radius: 1rem; }
+h1 { font-size: clamp(1.3rem, 5vw, 2rem); }
+a { display: inline-block; padding: .6rem 1rem; border-radius: .5rem; background: #283879; color: white; }

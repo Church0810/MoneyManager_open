@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+
+{% block title %}编辑储蓄目标 - 向钱看{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h2 style="color: var(--text-light); margin-bottom: 0;"><i class="fas fa-sack-dollar"></i> 编辑储蓄目标</h2>
+        <a href="{% url 'budget:savings_goal_detail' goal.id %}" class="btn btn-secondary" style="padding: 8px 18px; font-size: 0.9rem; font-weight: 500;">
+            <i class="fas fa-arrow-left"></i> 返回详情
+        </a>
+    </div>
+    
+    <!-- 编辑储蓄目标表单 -->
+    <div class="glass-dark" style="padding: 30px; border-radius: var(--glass-radius);">
+        <form method="POST" style="display: flex; flex-direction: column; gap: 25px;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            
+            <div class="form-group">
+                <label for="name" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">储蓄名称</label>
+                <input type="text" id="name" name="name" value="{{ goal.name }}" required
+                       style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; color: var(--text-light); transition: all 0.3s ease; width: 100%;">
+            </div>
+            
+            <div class="form-group">
+                <label for="period" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">周期</label>
+                <select id="period" name="period" required
+                        style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease; appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23f9fafb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>'); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;">
+                    <option value="daily" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);" {% if goal.period == 'daily' %}selected{% endif %}>每日</option>
+                    <option value="weekly" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);" {% if goal.period == 'weekly' %}selected{% endif %}>每周</option>
+                    <option value="monthly" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);" {% if goal.period == 'monthly' %}selected{% endif %}>每月</option>
+                    <option value="quarterly" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);" {% if goal.period == 'quarterly' %}selected{% endif %}>每季度</option>
+                    <option value="annual" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);" {% if goal.period == 'annual' %}selected{% endif %}>每年</option>
+                    <option value="custom" style="background: rgba(17, 24, 39, 0.95); color: var(--text-light);" {% if goal.period == 'custom' %}selected{% endif %}>自定义</option>
+                </select>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                <div class="form-group">
+                    <label for="start_date" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">开始日期</label>
+                    <input type="date" id="start_date" name="start_date" value="{{ goal.start_date|date:'Y-m-d' }}" required
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="end_date" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">结束日期</label>
+                    <input type="date" id="end_date" name="end_date" value="{{ goal.end_date|date:'Y-m-d' }}" required
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                <div class="form-group">
+                    <label for="target_amount" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">目标金额</label>
+                    <input type="number" id="target_amount" name="target_amount" step="0.01" min="0" value="{{ goal.target_amount|floatformat:2 }}" required
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="disposable_amount" style="color: var(--text-light); font-weight: 500; display: block; margin-bottom: 8px;">可支配金额</label>
+                    <input type="number" id="disposable_amount" name="disposable_amount" step="0.01" min="0" value="{{ goal.disposable_amount|floatformat:2 }}" required
+                           style="padding: 12px; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; font-size: 1rem; width: 100%; color: var(--text-light); transition: all 0.3s ease;">
+                    <div style="color: var(--text-muted); font-size: 0.85rem; margin-top: 8px;">系统将确保可支配金额大于目标金额</div>
+                </div>
+            </div>
+            
+
+            
+            <div style="display: flex; gap: 15px; justify-content: flex-end; margin-top: 10px;">
+                <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'budget:savings_goal_detail' goal.id %}{% endif %}" class="btn btn-secondary" style="padding: 10px 25px; font-size: 1rem; font-weight: 600;">
+                    <i class="fas fa-times"></i> 取消
+                </a>
+                <button type="submit" class="btn btn-primary" style="padding: 10px 30px; font-size: 1rem; font-weight: 600;">
+                    <i class="fas fa-save"></i> 保存修改
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <style>
+        /* 添加焦点效果 */
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background: rgba(255, 255, 255, 0.15);
+        }
+    </style>
+    
+    <script>
+        // 根据周期自动设置开始和结束日期
+        function updateDateRange() {
+            const periodSelect = document.getElementById('period');
+            const startDateInput = document.getElementById('start_date');
+            const endDateInput = document.getElementById('end_date');
+            
+            const selectedPeriod = periodSelect.value;
+            const today = new Date();
+            
+            // 格式化日期为YYYY-MM-DD
+            function formatDate(date) {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+            
+            // 获取本月第一天
+            function getFirstDayOfMonth(date) {
+                return new Date(date.getFullYear(), date.getMonth(), 1);
+            }
+            
+            // 获取本月最后一天
+            function getLastDayOfMonth(date) {
+                return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+            }
+            
+            // 获取本周第一天（周一）
+            function getFirstDayOfWeek(date) {
+                const day = date.getDay();
+                const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+                return new Date(date.setDate(diff));
+            }
+            
+            // 获取本周最后一天（周日）
+            function getLastDayOfWeek(date) {
+                const firstDay = getFirstDayOfWeek(new Date(date));
+                return new Date(firstDay.setDate(firstDay.getDate() + 6));
+            }
+            
+            // 获取本季度第一天
+            function getFirstDayOfQuarter(date) {
+                const quarter = Math.floor(date.getMonth() / 3);
+                return new Date(date.getFullYear(), quarter * 3, 1);
+            }
+            
+            // 获取本季度最后一天
+            function getLastDayOfQuarter(date) {
+                const quarter = Math.floor(date.getMonth() / 3);
+                return new Date(date.getFullYear(), (quarter + 1) * 3, 0);
+            }
+            
+            // 获取本年第一天
+            function getFirstDayOfYear(date) {
+                return new Date(date.getFullYear(), 0, 1);
+            }
+            
+            // 获取本年最后一天
+            function getLastDayOfYear(date) {
+                return new Date(date.getFullYear(), 11, 31);
+            }
+            
+            // 根据周期设置日期范围
+            switch(selectedPeriod) {
+                case 'daily':
+                    // 每日：开始日期=结束日期=当天
+                    const todayFormatted = formatDate(today);
+                    startDateInput.value = todayFormatted;
+                    endDateInput.value = todayFormatted;
+                    break;
+                case 'weekly':
+                    // 每周：开始日期=本周一，结束日期=本周日
+                    startDateInput.value = formatDate(getFirstDayOfWeek(today));
+                    endDateInput.value = formatDate(getLastDayOfWeek(today));
+                    break;
+                case 'monthly':
+                    // 每月：开始日期=本月1日，结束日期=本月最后一天
+                    startDateInput.value = formatDate(getFirstDayOfMonth(today));
+                    endDateInput.value = formatDate(getLastDayOfMonth(today));
+                    break;
+                case 'quarterly':
+                    // 每季度：开始日期=本季度第一天，结束日期=本季度最后一天
+                    startDateInput.value = formatDate(getFirstDayOfQuarter(today));
+                    endDateInput.value = formatDate(getLastDayOfQuarter(today));
+                    break;
+                case 'annual':
+                    // 每年：开始日期=本年1月1日，结束日期=本年12月31日
+                    startDateInput.value = formatDate(getFirstDayOfYear(today));
+                    endDateInput.value = formatDate(getLastDayOfYear(today));
+                    break;
+                case 'custom':
+                    // 自定义：保留当前值
+                    break;
+            }
+        }
+        
+        // 为周期选择器添加change事件监听器
+        document.addEventListener('DOMContentLoaded', function() {
+            const periodSelect = document.getElementById('period');
+            if (periodSelect) {
+                periodSelect.addEventListener('change', updateDateRange);
+            }
+        });
+    </script>
+{% endblock %}

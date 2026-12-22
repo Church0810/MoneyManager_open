@@ -1,0 +1,1467 @@
+{% extends 'base.html' %}
+
+{% block title %}仪表盘 - 向钱看{% endblock %}
+
+{% block extra_css %}
+    <style>
+        /* 仪表盘新版 UI (参考图片) */
+        .dashboard-container {
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 20px;
+        }
+
+        /* 顶部余额卡片 (信用卡风格) */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .credit-card {
+            height: 200px;
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #fff;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+
+        .credit-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            border-color: rgba(102, 126, 234, 0.5);
+        }
+
+        .credit-card.dark:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .credit-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .credit-card:hover::after {
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .credit-card::before {
+            content: '';
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 150px;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            z-index: 0;
+        }
+
+        .credit-card.dark {
+            background: linear-gradient(135deg, #1b2559 0%, #111c44 100%);
+        }
+
+        .credit-card.light {
+            background: #fff;
+            color: var(--text-main);
+        }
+
+        .card-dots {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            opacity: 0.5;
+            cursor: pointer;
+            z-index: 100;
+            transition: opacity 0.3s ease;
+        }
+
+        .card-dots:hover {
+            opacity: 1;
+        }
+
+        .card-dots i {
+            font-size: 16px;
+        }
+
+        .card-balance {
+            font-size: 2rem;
+            font-weight: 700;
+            z-index: 1;
+        }
+
+        .card-number {
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            margin: 10px 0;
+            z-index: 1;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 1;
+        }
+
+        .card-expiry {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .card-vendor {
+            font-weight: 800;
+            font-style: italic;
+            font-size: 1.2rem;
+        }
+
+        /* 功能圆形按钮 */
+        .action-buttons {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 40px;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding: 15px 0 10px;
+            scrollbar-width: thin;
+        }
+
+        .action-buttons::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .action-buttons::-webkit-scrollbar-thumb {
+            background: #E0E5F2;
+            border-radius: 10px;
+        }
+
+        .action-item {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            min-width: 90px;
+            padding: 10px 5px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .action-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .action-icon-circle {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--card-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            font-size: 1.5rem;
+            color: var(--text-main);
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .action-item:hover .action-icon-circle {
+            transform: scale(1.1);
+            background: var(--primary-blue);
+            color: #fff;
+            z-index: 10;
+        }
+
+        .action-label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--secondary-blue);
+        }
+
+        .dashboard-charts {
+            margin-bottom: 1.25rem;
+        }
+
+        .dashboard-charts-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+            gap: 1.25rem;
+        }
+
+        .trend-chart {
+            position: relative;
+            height: clamp(240px, 32vw, 360px);
+        }
+
+        /* 最近交易列表 */
+        .recent-sales-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .sales-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .sales-table th {
+            text-align: left;
+            padding: 15px 0;
+            color: var(--secondary-blue);
+            font-weight: 500;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #F4F7FE;
+        }
+
+        .sales-table td {
+            padding: 20px 0;
+            border-bottom: 1px solid #F4F7FE;
+        }
+
+        .user-info-cell {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #F4F7FE;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .user-name {
+            font-weight: 700;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+        
+        .sales-table td:nth-child(2),
+        .sales-table td:nth-child(3) {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px;
+        }
+        
+        .sales-table td:nth-child(2) span,
+        .sales-table td:nth-child(3) span {
+            display: inline-block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+        
+        .sales-table td {
+            padding: 20px 15px;
+        }
+        
+        .sales-table th {
+            padding: 15px;
+        }
+
+        .status-pill {
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-pill.success { background: #E6F7EB; color: var(--success); }
+        .status-pill.process { background: #F4F7FE; color: var(--secondary-blue); }
+        .status-pill.failed { background: #FFF1F0; color: var(--danger); }
+
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+        .status-pill.success .status-dot { background: var(--success); }
+        .status-pill.process .status-dot { background: var(--secondary-blue); }
+        .status-pill.failed .status-dot { background: var(--danger); }
+
+        .amount-cell {
+            font-weight: 700;
+            color: var(--text-main);
+            text-align: right;
+        }
+
+        /* 图表卡片 */
+        .stats-panel {
+            background: var(--card-bg);
+            border-radius: var(--border-radius-lg);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .5rem 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .period-dropdown {
+            background: var(--bg-color);
+            border: none;
+            padding: 8px 15px;
+            border-radius: 10px;
+            color: var(--secondary-blue);
+            font-weight: 600;
+        }
+
+        .chart-box {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+        }
+
+        .chart-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .total-amount-label {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .total-text {
+            font-size: 0.8rem;
+            color: var(--secondary-blue);
+        }
+
+        /* 统计列表项 */
+        .stat-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .table-scroll-container {
+            max-height: 500px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #E0E5F2 transparent;
+            padding-right: 5px;
+            box-shadow: inset 0 0 3px rgba(0,0,0,0.05);
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .table-scroll-container::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .table-scroll-container::-webkit-scrollbar-thumb {
+            background: #E0E5F2;
+            border-radius: 10px;
+            transition: background 0.3s ease;
+        }
+
+        .table-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #C4CDDF;
+        }
+
+        .table-scroll-container::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 10px;
+        }
+
+        /* 固定表头样式 */
+        .sales-table thead {
+            position: sticky;
+            top: 0;
+            background-color: var(--card-bg);
+            z-index: 10;
+        }
+
+        /* 表头边框优化 */
+        .sales-table th {
+            position: relative;
+        }
+
+        .sales-table th::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary-blue), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .table-scroll-container:hover .sales-table th::after {
+            opacity: 0.5;
+        }
+
+        .stat-list-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #F4F7FE;
+            font-size: 1rem;
+        }
+
+        .stat-info {
+            flex: 1;
+        }
+
+        .stat-name {
+            font-weight: 700;
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        .stat-sub {
+            font-size: 0.75rem;
+            color: var(--secondary-blue);
+        }
+
+        .stat-val {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .forecast-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow);
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+        .forecast-metrics, .forecast-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .5rem 1.5rem;
+        }
+        .forecast-metrics dd { font-size: 1.2rem; font-weight: 700; margin: 0; }
+
+        @media (max-width: 960px) {
+            .dashboard-charts-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        @media (max-width: 600px) {
+            .stats-panel { padding: 1rem; }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+{% load budget_status %}
+    <div class="dashboard-container">
+        <!-- 顶部卡片区域 -->
+        <h2 class="section-title">账户概览</h2>
+        <div class="cards-grid">
+            <!-- 卡片1：线上支付账单 (支付宝、微信等) -->
+            <div class="credit-card dark" style="position: relative;">
+                <a href="?payment_type=online" style="text-decoration: none; color: white; display: block; height: 100%;">
+                    <div>
+                        <div class="card-balance">¥ <span id="online-total-val">{{ online_payment_total|default:0|floatformat:2 }}</span></div>
+                        <div class="card-number">支付宝 • 微信 <i class="fab fa-alipay" style="margin-right: 10px;"></i><i class="fab fa-weixin"></i></div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-expiry">线上支付</div>
+                        <div class="card-vendor">线上</div>
+                    </div>
+                </a>
+                <!-- 将card-dots放在a标签外面，确保z-index正确 -->
+                <div class="card-dots" style="cursor: pointer; position: absolute; top: 20px; right: 20px; z-index: 100;">
+                    <i class="fas fa-ellipsis-h"></i>
+                    <!-- 管理菜单 -->
+                    <div class="card-menu" style="position: absolute; top: 40px; right: 0; background: var(--card-bg); color: var(--text-main); border-radius: var(--border-radius-lg); box-shadow: var(--shadow); padding: 10px 0; min-width: 150px; display: none; z-index: 1000;">
+                        <a href="{% url 'bills:import_bill' %}?payment_type=online" style="display: block; padding: 8px 16px; text-decoration: none; color: var(--text-main); font-size: 0.9rem; transition: var(--transition);">
+                            <i class="fas fa-upload"></i> 导入账单
+                        </a>
+                        <a href="{% url 'analytics:imported_bills' %}?payment_type=online" style="display: block; padding: 8px 16px; text-decoration: none; color: var(--text-main); font-size: 0.9rem; transition: var(--transition);">
+                            <i class="fas fa-list"></i> 查看明细账单
+                        </a>
+                        <a href="javascript:void(0)" onclick="exportData('online')" style="display: block; padding: 8px 16px; text-decoration: none; color: var(--text-main); font-size: 0.9rem; transition: var(--transition);">
+                            <i class="fas fa-download"></i> 导出数据
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- 卡片2：线下支付账单 -->
+            <div class="credit-card light" style="position: relative;">
+                <a href="?payment_type=offline" style="text-decoration: none; color: var(--text-main); display: block; height: 100%;">
+                    <div>
+                        <div class="card-balance">¥ <span id="offline-total-val">{{ offline_payment_total|default:0|floatformat:2 }}</span></div>
+                        <div class="card-number">现金 • 刷卡 <i class="fas fa-money-bill-wave" style="margin-right: 10px;"></i><i class="fab fa-cc-visa"></i></div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-expiry">线下支付</div>
+                        <div class="card-vendor">线下</div>
+                    </div>
+                </a>
+                <!-- 将card-dots放在a标签外面，确保z-index正确 -->
+                <div class="card-dots" style="cursor: pointer; position: absolute; top: 20px; right: 20px; z-index: 100;">
+                    <i class="fas fa-ellipsis-h"></i>
+                    <!-- 管理菜单 -->
+                    <div class="card-menu" style="position: absolute; top: 40px; right: 0; background: var(--card-bg); color: var(--text-main); border-radius: var(--border-radius-lg); box-shadow: var(--shadow); padding: 10px 0; min-width: 150px; display: none; z-index: 1000;">
+                        <a href="{% url 'bills:import_bill' %}?payment_type=offline" style="display: block; padding: 8px 16px; text-decoration: none; color: var(--text-main); font-size: 0.9rem; transition: var(--transition);">
+                            <i class="fas fa-upload"></i> 导入账单
+                        </a>
+                        <a href="{% url 'analytics:imported_bills' %}?payment_type=offline" style="display: block; padding: 8px 16px; text-decoration: none; color: var(--text-main); font-size: 0.9rem; transition: var(--transition);">
+                            <i class="fas fa-list"></i> 查看明细账单
+                        </a>
+                        <a href="javascript:void(0)" onclick="exportData('offline')" style="display: block; padding: 8px 16px; text-decoration: none; color: var(--text-main); font-size: 0.9rem; transition: var(--transition);">
+                            <i class="fas fa-download"></i> 导出数据
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- 卡片3：财务健康卡片 -->
+            <div id="health-card" class="credit-card" style="background: linear-gradient(135deg, {{ financial_status_color }} 0%, #ffffff 100%); color: var(--text-main);">
+                <div class="card-dots" style="cursor: default; opacity: 0.7;"><i id="health-icon" class="fas fa-heartbeat" style="color: {{ financial_status_color }};"></i></div>
+                <div>
+                    <div class="card-balance" style="font-size: 1.5rem;">财务状况：<span id="health-status-text">{{ financial_status }}</span></div>
+                    <div id="health-rates-text" class="card-number" style="letter-spacing: 0; font-size: 0.9rem;">
+                        储蓄率: {{ savings_rate }}% | 负债率: {{ debt_rate }}%
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="card-expiry">健康指标</div>
+                    <div class="card-vendor"><i class="fas fa-shield-alt" style="color: {{ financial_status_color }};"></i></div>
+                </div>
+            </div>
+        </div>
+
+        {% include "analytics/_report_scope.html" %}
+        <section class="dashboard-charts" aria-labelledby="dashboard-charts-title">
+            <div class="stats-header">
+                <h2 class="section-title mb-0" id="dashboard-charts-title">收支趋势和类目占比</h2>
+                <select class="period-dropdown" id="periodDropdown" aria-label="图表统计期间">
+                    <option value="today" {% if quick_range == "today" %} selected {% endif %}>今天</option>
+                    <option value="this_week" {% if quick_range == "this_week" %} selected {% endif %}>本周</option>
+                    <option value="this_month" {% if quick_range == "this_month" %} selected {% endif %}>本月</option>
+                    <option value="last_3_months" {% if quick_range == "last_3_months" %} selected {% endif %}>最近三个月</option>
+                    <option value="last_6_months" {% if quick_range == "last_6_months" %} selected {% endif %}>最近六个月</option>
+                    <option value="last_year" {% if quick_range == "last_year" %} selected {% endif %}>最近一年</option>
+                </select>
+            </div>
+            <div class="dashboard-charts-grid">
+                <section class="stats-panel" aria-labelledby="income-expense-trend-title">
+                    <h3 class="section-title" id="income-expense-trend-title">收支趋势</h3>
+                    <div class="trend-chart">
+                        <canvas id="incomeExpenseTrend" role="img" aria-label="统计期间每日收入与支出趋势，单位为元"></canvas>
+                    </div>
+                </section>
+                <section class="stats-panel" aria-labelledby="expense-share-title">
+                    <h3 class="section-title" id="expense-share-title">支出类目占比</h3>
+                    <div class="chart-box">
+                        <canvas id="statChart"></canvas>
+                        <div class="chart-center-text">
+                            <div class="total-text">总支出</div>
+                            <div class="total-amount-label">¥ <span id="total-expense-val">{{ total_expense|floatformat:0 }}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="stat-list">
+                        {% if virtual_category_totals %}
+                            {% for item in virtual_category_totals %}
+                            <a href="?category={{ item.key }}" class="stat-list-item" style="text-decoration: none;">
+                                <div class="stat-icon-box" style="background: #F4F7FE; color: {% if item.key == 'income' %}#05CD99{% elif item.key == 'shopping' %}#4318FF{% elif item.key == 'entertainment' %}#FF9F43{% elif item.key == 'education' %}#7367F0{% elif item.key == 'food' %}#EA5455{% elif item.key == 'services' %}#00CFE8{% elif item.key == 'transfer' %}#A3AED0{% else %}#707EAE{% endif %};">
+                                    {% if item.key == 'income' %}<i class="fas fa-hand-holding-usd"></i>
+                                    {% elif item.key == 'shopping' %}<i class="fas fa-shopping-cart"></i>
+                                    {% elif item.key == 'entertainment' %}<i class="fas fa-gamepad"></i>
+                                    {% elif item.key == 'education' %}<i class="fas fa-graduation-cap"></i>
+                                    {% elif item.key == 'food' %}<i class="fas fa-utensils"></i>
+                                    {% elif item.key == 'services' %}<i class="fas fa-concierge-bell"></i>
+                                    {% elif item.key == 'transfer' %}<i class="fas fa-exchange-alt"></i>
+                                    {% else %}<i class="fas fa-th-large"></i>{% endif %}
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-name">{{ item.name }}</div>
+                                    <div class="stat-sub">汇总统计</div>
+                                </div>
+                                <div class="stat-val">¥{{ item.total|floatformat:0 }}</div>
+                            </a>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        {% include "analytics/_forecast_card.html" %}
+        {% budget_warnings request.user %}
+
+        <!-- 功能快捷按钮 -->
+        <div class="action-buttons">
+            <a href="javascript:void(0)" onclick="filterByCategory('income', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #05CD99; color: #fff;">
+                    <i class="fas fa-hand-holding-usd"></i>
+                </div>
+                <span class="action-label">收益</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('shopping', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #4318FF; color: #fff;">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <span class="action-label">购物</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('entertainment', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #FF9F43; color: #fff;">
+                    <i class="fas fa-gamepad"></i>
+                </div>
+                <span class="action-label">娱乐</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('education', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #7367F0; color: #fff;">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <span class="action-label">教育</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('food', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #EA5455; color: #fff;">
+                    <i class="fas fa-utensils"></i>
+                </div>
+                <span class="action-label">餐饮</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('services', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #00CFE8; color: #fff;">
+                    <i class="fas fa-concierge-bell"></i>
+                </div>
+                <span class="action-label">服务</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('transfer', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #A3AED0; color: #fff;">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <span class="action-label">转账</span>
+            </a>
+            <a href="javascript:void(0)" onclick="filterByCategory('other', event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: #707EAE; color: #fff;">
+                    <i class="fas fa-th-large"></i>
+                </div>
+                <span class="action-label">其他</span>
+            </a>
+            <a href="javascript:void(0)" onclick="resetFilters(event)" class="action-item" style="text-decoration: none;">
+                <div class="action-icon-circle" style="background: var(--text-main); color: #fff;">
+                    <i class="fas fa-sync-alt"></i>
+                </div>
+                <span class="action-label">重置</span>
+            </a>
+        </div>
+
+        <!-- 最近交易 (交易细目) -->
+        <div>
+            <div class="recent-sales-card">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px;">
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <h2 class="section-title" style="margin: 0;">最近账单 {% if selected_category %}({{ selected_category }}){% endif %}</h2>
+                        <span style="font-size: 0.75rem; color: var(--secondary-blue); opacity: 0.8;">* 仅显示最近 50 条记录，更多数据请查看明细账单</span>
+                    </div>
+                    {% if selected_category or selected_bill_type %}
+                        <a href="javascript:void(0)" onclick="clearFilter(event)" style="font-size: 0.8rem; color: var(--primary-blue); text-decoration: none; cursor: pointer;">清除筛选</a>
+                    {% endif %}
+                </div>
+                <div class="table-scroll-container">
+                    <table class="sales-table">
+                        <thead>
+                            <tr>
+                                <th>来源</th>
+                                <th>类目</th>
+                                <th>交易对方</th>
+                                <th>日期</th>
+                                <th>状态</th>
+                                <th>金额</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_imports_data %}
+                                {% for bill in recent_imports_data|slice:':50' %}
+                                <tr data-bill-id="{{ bill.id }}" data-bill-version="{{ bill.version }}">
+                                    <td style="cursor: pointer;" onclick="showTransactionDetail({
+                                        id: '{{ bill.id }}',
+                                        source: '{{ bill.get_source_platform_display }}',
+                                        category: '{{ bill.get_category_display_name }}',
+                                        counterparty: '{{ bill.counterparty|default:"-" }}',
+                                        date: '{{ bill.trade_time|date:"Y-m-d H:i" }}',
+                                        status: '{{ bill.status|default:"Success" }}',
+                                        amount: '{{ bill.amount|floatformat:2 }}',
+                                        type: '{{ bill.bill_type }}',
+                                        product: '{{ bill.product_desc|escapejs }}',
+                                        remark: '{{ bill.description|escapejs }}',
+                                        payment: '{{ bill.get_payment_method_display|default:"-" }}'
+                                    })">
+                                        <div class="user-info-cell">
+                                            <div class="user-avatar">
+                                                {% if bill.payment_method == 'alipay' or bill.source_platform == 'alipay' %}
+                                                    <i class="fab fa-alipay" style="color: #1677FF;"></i>
+                                                {% elif bill.payment_method == 'wechat' or bill.source_platform == 'wechat' %}
+                                                    <i class="fab fa-weixin" style="color: #07C160;"></i>
+                                                {% elif bill.payment_method == 'cash' or bill.source_platform == 'manual' %}
+                                                    <i class="fas fa-money-bill-wave" style="color: #FF9F43;"></i>
+                                                {% elif bill.payment_method == 'bank_card' or bill.payment_method == 'credit_card' %}
+                                                    <i class="fas fa-credit-card" style="color: #4318FF;"></i>
+                                                {% else %}
+                                                    <i class="fas fa-wallet" style="color: #A3AED0;"></i>
+                                                {% endif %}
+                                            </div>
+                                            <span class="user-name">{{ bill.product_desc|default:bill.description|default:bill.counterparty|truncatechars:15 }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: 0.85rem; color: var(--secondary-blue); background: #F4F7FE; padding: 4px 10px; border-radius: 10px;">
+                                            {{ bill.get_category_display_name }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span style="font-size: 0.9rem; color: var(--text-main);">
+                                            {{ bill.counterparty|default:"-"|truncatechars:15 }}
+                                        </span>
+                                    </td>
+                                    <td>{{ bill.trade_time|date:"Y-m-d" }}</td>
+                                    <td>
+                                        {% if bill.bill_type == 'income' or bill.status == '交易成功' or bill.status == '已转账' %}
+                                            <div class="status-pill success"><div class="status-dot"></div>交易成功</div>
+                                        {% elif bill.status == '交易处理中' or bill.status == '进行中' %}
+                                            <div class="status-pill process"><div class="status-dot"></div>处理中</div>
+                                        {% elif bill.status == '交易失败' or bill.status == '支付失败' or bill.status == '已退款' %}
+                                            <div class="status-pill failed"><div class="status-dot"></div>交易失败</div>
+                                        {% else %}
+                                            <div class="status-pill success"><div class="status-dot"></div>交易成功</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="amount-cell">
+                                        {% if bill.bill_type == 'income' %}+{% else %}-{% endif %}¥{{ bill.amount|floatformat:2 }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="4" style="text-align: center; padding: 40px; color: var(--secondary-blue);">
+                                    <i class="fas fa-file-import" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                                    <div style="font-weight: 700; margin-bottom: 5px;">暂无数据</div>
+                                    <div style="font-size: 0.9rem; margin-bottom: 15px;">请先导入或添加数据</div>
+                                    <a href="{% url 'bills:import_bill' %}" style="background: var(--primary-blue); color: white; padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 0.9rem;">
+                                        <i class="fas fa-upload"></i> 导入数据
+                                    </a>
+                                </td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if recent_imports_data|length >= 50 %}
+                <div style="text-align: center; margin-top: 15px;">
+                    <a href="{% url 'analytics:imported_bills' %}" style="font-size: 0.85rem; color: var(--primary-blue); text-decoration: none; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                        查看全部账单明细 <i class="fas fa-chevron-right" style="font-size: 0.7rem;"></i>
+                    </a>
+                </div>
+                {% endif %}
+                
+                <!-- 系统理念 -->
+                <div class="system-philosophy" style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, rgba(67, 24, 255, 0.05) 0%, rgba(5, 205, 153, 0.05) 100%); border-radius: 12px; border-left: 4px solid var(--primary-blue);">
+                    <h3 style="margin: 0 0 15px 0; color: var(--text-main); font-size: 1.1rem; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-lightbulb" style="color: var(--primary-blue);"></i>
+                        系统理念
+                    </h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                        <div style="padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                            <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-main);">智能分析</div>
+                            <div style="font-size: 0.9rem; color: var(--secondary-blue);">基于AI的数据分析，为您提供精准的财务洞察</div>
+                        </div>
+                        <div style="padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                            <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-main);">数据驱动</div>
+                            <div style="font-size: 0.9rem; color: var(--secondary-blue);">用数据说话，助您做出明智的财务决策</div>
+                        </div>
+                        <div style="padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                            <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-main);">财务自由</div>
+                            <div style="font-size: 0.9rem; color: var(--secondary-blue);">通过智能管理，实现真正的财务自由</div>
+                        </div>
+                        <div style="padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                            <div style="font-weight: 600; margin-bottom: 8px; color: var(--text-main);">轻松管理</div>
+                            <div style="font-size: 0.9rem; color: var(--secondary-blue);">简洁直观的界面，让财务管理变得轻松愉快</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 交易详情模态框 -->
+    <div id="transactionDetailModal" class="qmodal-overlay">
+        <div class="qmodal" style="max-width: 500px;">
+            <div class="qmodal-header">
+                <div class="qmodal-icon info" id="detailIcon">
+                    <i class="fas fa-file-invoice-dollar"></i>
+                </div>
+                <h3 class="qmodal-title">交易详情</h3>
+            </div>
+            <div class="qmodal-body">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label>交易时间</label>
+                        <span id="detailDate">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>交易金额</label>
+                        <span id="detailAmount" style="font-weight: 700; font-size: 1.2rem;">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>交易对方</label>
+                        <span id="detailCounterparty">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>支付方式</label>
+                        <span id="detailPayment">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>交易状态</label>
+                        <select id="detailStatusSelect" class="detail-select">
+                            <option value="交易成功">交易成功</option>
+                            <option value="交易处理中">交易处理中</option>
+                            <option value="进行中">进行中</option>
+                            <option value="交易失败">交易失败</option>
+                            <option value="已退款">已退款</option>
+                        </select>
+                    </div>
+                    <div class="detail-item">
+                        <label>商品说明</label>
+                        <div id="detailProduct" class="detail-text-box">-</div>
+                    </div>
+                    <div class="detail-item">
+                        <label>备注信息</label>
+                        <div id="detailRemark" class="detail-text-box">-</div>
+                    </div>
+                </div>
+            </div>
+            <div id="status-conflict" class="edit-merge" hidden>
+                <p id="status-conflict-message" role="status"></p>
+                <button type="button" class="qmodal-btn qmodal-btn-cancel" onclick="location.reload()">刷新查看最新并合并</button>
+            </div>
+            <div class="qmodal-footer">
+                <button class="qmodal-btn qmodal-btn-cancel" onclick="hideTransactionDetail()">取消</button>
+                <button id="saveStatusBtn" class="qmodal-btn qmodal-btn-confirm" onclick="saveTransactionStatus()">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            text-align: left;
+        }
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .detail-item label {
+            font-size: 0.8rem;
+            color: var(--secondary-blue);
+            font-weight: 600;
+        }
+        .detail-item span {
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+        .detail-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #E0E5F2;
+            background: #F4F7FE;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .detail-select:focus {
+            border-color: var(--primary-blue);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(67, 24, 255, 0.1);
+        }
+        .detail-item:nth-child(n+6) {
+            grid-column: span 2;
+        }
+        .detail-text-box {
+            background: var(--bg-color);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            min-height: 40px;
+            word-break: break-all;
+        }
+    </style>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        // 数据导出
+        function exportData(paymentType) {
+            const urlParams = new URLSearchParams(window.location.search);
+            urlParams.set('action', 'export');
+            urlParams.set('payment_type', paymentType);
+            window.location.href = `?${urlParams.toString()}`;
+        }
+
+        // 时间范围切换
+        document.getElementById('periodDropdown').addEventListener('change', function() {
+            const range = this.value;
+            const urlParams = new URLSearchParams(window.location.search);
+            urlParams.set('quick_range', range);
+            window.location.href = `?${urlParams.toString()}`;
+        });
+
+        // 卡片管理菜单切换
+        function initCardMenus() {
+            // 获取所有卡片省略号元素
+            const cardDots = document.querySelectorAll('.card-dots');
+            
+            // 为每个卡片省略号添加点击事件
+            cardDots.forEach(function(dot) {
+                // 找到菜单元素（直接子元素中的div）
+                const menu = dot.querySelector('div');
+                
+                // 如果找到了菜单元素
+                if (menu) {
+                    // 创建工具提示
+                    const tooltip = document.createElement('div');
+                    tooltip.textContent = '管理菜单';
+                    tooltip.style.cssText = `
+                        position: absolute;
+                        top: -30px;
+                        right: 0;
+                        background: rgba(0, 0, 0, 0.8);
+                        color: white;
+                        padding: 5px 10px;
+                        border-radius: 5px;
+                        font-size: 0.8rem;
+                        z-index: 1001;
+                        white-space: nowrap;
+                        opacity: 0;
+                        visibility: hidden;
+                        transition: opacity 0.3s ease, visibility 0.3s ease;
+                    `;
+                    dot.appendChild(tooltip);
+                    
+                    // 鼠标悬停显示工具提示
+                    dot.addEventListener('mouseenter', function() {
+                        tooltip.style.opacity = '1';
+                        tooltip.style.visibility = 'visible';
+                    });
+                    
+                    // 鼠标离开隐藏工具提示
+                    dot.addEventListener('mouseleave', function() {
+                        tooltip.style.opacity = '0';
+                        tooltip.style.visibility = 'hidden';
+                    });
+                    
+                    // 点击省略号显示/隐藏菜单
+                    dot.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        
+                        // 关闭所有其他菜单
+                        document.querySelectorAll('.card-dots div').forEach(function(otherMenu) {
+                            if (otherMenu !== menu && otherMenu.classList.contains('card-menu')) {
+                                otherMenu.style.display = 'none';
+                            }
+                        });
+                        
+                        // 切换当前菜单显示状态
+                        if (menu.style.display === 'block') {
+                            menu.style.display = 'none';
+                        } else {
+                            menu.style.display = 'block';
+                        }
+                    });
+                }
+            });
+            
+            // 点击页面其他地方关闭所有菜单
+            document.addEventListener('click', function(e) {
+                // 检查点击的元素是否是卡片省略号或其子元素
+                const isCardDot = e.target.closest('.card-dots');
+                if (!isCardDot) {
+                    // 关闭所有菜单
+                    document.querySelectorAll('.card-dots div').forEach(function(menu) {
+                        if (menu.classList.contains('card-menu')) {
+                            menu.style.display = 'none';
+                        }
+                    });
+                }
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initCardMenus);
+        } else {
+            initCardMenus();
+        }
+
+        // 图表复用当前统计期间的后端汇总结果。
+        const dailyTotals = {{ income_expense_data|safe }};
+        const chartText = getComputedStyle(document.body).getPropertyValue('--text-main').trim();
+        new Chart(document.getElementById('incomeExpenseTrend'), {
+            type: 'line',
+            data: {
+                labels: dailyTotals.labels,
+                datasets: [
+                    { label: '收入', data: dailyTotals.income_values, borderColor: '#009b77' },
+                    { label: '支出', data: dailyTotals.expense_values, borderColor: '#437bd1' }
+                ]
+            },
+            options: {
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { labels: { color: chartText } } },
+                scales: {
+                    x: { ticks: { color: chartText, maxTicksLimit: 6, maxRotation: 0 } },
+                    y: { beginAtZero: true, ticks: { color: chartText }, title: { display: true, text: '元', color: chartText } }
+                }
+            }
+        });
+
+        const statCtx = document.getElementById('statChart').getContext('2d');
+        const allCategoryValues = {{ all_category_values|safe }};
+
+        new Chart(statCtx, {
+            type: 'doughnut',
+            data: {
+                labels: {{ all_category_labels|safe }},
+                datasets: [{ 
+                    data: allCategoryValues,
+                    backgroundColor: [
+                        '#05CD99', '#4318FF', '#FF9F43', 
+                        '#7367F0', '#EA5455', '#00CFE8', 
+                        '#A3AED0', '#707EAE'
+                    ],
+                    borderWidth: 0,
+                    weight: 1
+                }]
+            },
+            options: {
+                cutout: '80%',
+                plugins: {
+                    legend: { display: false }
+                },
+                onClick: (evt, item) => {
+                    if (item.length > 0) {
+                        const index = item[0].index;
+                        const label = {{ all_category_labels|safe }}[index];
+                        const mapping = {
+                            '收益': 'income', '购物': 'shopping', '娱乐': 'entertainment',
+                            '教育': 'education', '餐饮': 'food', '服务': 'services',
+                            '转账': 'transfer', '其他': 'other'
+                        };
+                        const code = mapping[label];
+                        if (code) {
+                            // 使用AJAX方式筛选，避免页面刷新
+                            filterByCategory(code, evt);
+                        }
+                    }
+                }
+            }
+        });
+
+        // AJAX更新交易列表
+        function clearFilter(event) {
+            event.preventDefault();
+            
+            // 获取当前URL参数，移除category和bill_type
+            const urlParams = new URLSearchParams(window.location.search);
+            urlParams.delete('category');
+            urlParams.delete('bill_type');
+            
+            // 发送AJAX请求获取交易数据
+            fetchTransactions(urlParams.toString());
+        }
+
+        // 按分类筛选
+        function filterByCategory(category, event) {
+            event.preventDefault();
+            
+            // 获取当前URL参数
+            const urlParams = new URLSearchParams(window.location.search);
+            urlParams.set('category', category);
+            
+            // 发送AJAX请求获取交易数据
+            fetchTransactions(urlParams.toString());
+        }
+
+        // 重置所有筛选
+        function resetFilters(event) {
+            event.preventDefault();
+            
+            // 清空所有筛选参数
+            const urlParams = new URLSearchParams();
+            
+            // 发送AJAX请求获取交易数据
+            fetchTransactions(urlParams.toString());
+        }
+
+        // 获取交易数据并更新列表
+        function fetchTransactions(params) {
+            // 显示加载状态
+            const tableBody = document.querySelector('.sales-table tbody');
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: var(--secondary-blue);">
+                        <i class="fas fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                        <div style="font-weight: 700; margin-bottom: 5px;">加载中...</div>
+                    </td>
+                </tr>
+            `;
+            
+            // 发送AJAX请求
+            fetch(`/analytics/api/transactions/?${params}`)
+                .then(response => response.json())
+                .then(data => {
+                    updateTransactionList(data);
+                })
+                .catch(error => {
+                    console.error('Error fetching transactions:', error);
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: var(--danger);">
+                                <i class="fas fa-exclamation-circle" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                                <div style="font-weight: 700; margin-bottom: 5px;">加载失败</div>
+                                <div style="font-size: 0.9rem; margin-bottom: 15px;">请刷新页面重试</div>
+                                <button onclick="window.location.reload()" style="background: var(--primary-blue); color: white; padding: 8px 16px; border-radius: 20px; border: none; cursor: pointer; font-size: 0.9rem;">
+                                    <i class="fas fa-sync-alt"></i> 刷新页面
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+        }
+
+        // 当前选中的交易ID
+        let currentTransactionId = null;
+        let currentTransactionVersion = null;
+
+        // 显示交易详情
+        function showTransactionDetail(data) {
+            currentTransactionId = data.id;
+            currentTransactionVersion = document.querySelector(`tr[data-bill-id="${data.id}"]`)?.dataset.billVersion;
+            document.getElementById('status-conflict').hidden = true;
+            document.getElementById('saveStatusBtn').disabled = false;
+            const modal = document.getElementById('transactionDetailModal');
+            const amountSign = data.type === 'income' ? '+' : '-';
+            
+            document.getElementById('detailDate').innerText = data.date;
+            document.getElementById('detailAmount').innerText = `${amountSign} ¥${data.amount}`;
+            document.getElementById('detailAmount').style.color = data.type === 'income' ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('detailCounterparty').innerText = data.counterparty;
+            document.getElementById('detailPayment').innerText = data.payment;
+            
+            // 设置状态下拉框的值
+            const statusSelect = document.getElementById('detailStatusSelect');
+            if (statusSelect) {
+                // 如果当前状态不在选项中，动态添加一个
+                let exists = false;
+                for (let i = 0; i < statusSelect.options.length; i++) {
+                    if (statusSelect.options[i].value === data.status) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists && data.status) {
+                    const newOption = new Option(data.status, data.status);
+                    statusSelect.add(newOption);
+                }
+                statusSelect.value = data.status || '交易成功';
+            }
+            
+            document.getElementById('detailProduct').innerText = data.product || '无商品说明';
+            document.getElementById('detailRemark').innerText = data.remark || '无备注信息';
+            
+            modal.classList.add('show');
+            
+            // 点击外部关闭
+            modal.onclick = (e) => { if(e.target === modal) hideTransactionDetail(); };
+        }
+
+        function hideTransactionDetail() {
+            document.getElementById('transactionDetailModal').classList.remove('show');
+            currentTransactionId = null;
+            currentTransactionVersion = null;
+        }
+
+        // 保存交易状态
+        async function saveTransactionStatus() {
+            if (!currentTransactionId) return;
+            
+            const newStatus = document.getElementById('detailStatusSelect').value;
+            const saveBtn = document.getElementById('saveStatusBtn');
+            const originalText = saveBtn.innerText;
+            const targetRow = document.querySelector(`tr[data-bill-id="${currentTransactionId}"]`);
+            if (!targetRow || currentTransactionVersion == null || saveBtn.disabled) return;
+            let conflict = false;
+            try {
+                saveBtn.disabled = true;
+                saveBtn.innerText = '保存中...';
+                
+                const response = await fetch('/analytics/api/update-transaction-status/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({
+                        id: currentTransactionId,
+                        version: Number(currentTransactionVersion),
+                        status: newStatus,
+                        start_date: '{{ start_date|date:"Y-m-d"|default:start_date }}',
+                        end_date: '{{ end_date|date:"Y-m-d"|default:end_date }}'
+                    })
+                });
+                
+                const result = await response.json();
+                if (response.status === 409) {
+                    conflict = true;
+                    document.getElementById('status-conflict').hidden = false;
+                    document.getElementById('status-conflict-message').textContent = result.message;
+                    return;
+                }
+            if (result.success) {
+                // 1. 更新卡片总额
+                if (result.totals) {
+                    const t = result.totals;
+                    const onlineEl = document.getElementById('online-total-val');
+                    const offlineEl = document.getElementById('offline-total-val');
+                    if (onlineEl) onlineEl.innerText = t.online_total.toFixed(2);
+                    if (offlineEl) offlineEl.innerText = t.offline_total.toFixed(2);
+                    
+                    if (document.getElementById('total-expense-val')) {
+                        document.getElementById('total-expense-val').innerText = t.total_expense.toFixed(0);
+                    }
+                    
+                    const statusTextEl = document.getElementById('health-status-text');
+                    const ratesTextEl = document.getElementById('health-rates-text');
+                    if (statusTextEl) statusTextEl.innerText = t.financial_status;
+                    if (ratesTextEl) ratesTextEl.innerText = `储蓄率: ${t.savings_rate.toFixed(2)}% | 负债率: ${t.debt_rate.toFixed(2)}%`;
+                    
+                    // 更新健康卡片颜色
+                    const healthCard = document.getElementById('health-card');
+                    const healthIcon = document.getElementById('health-icon');
+                    if (healthCard) healthCard.style.background = `linear-gradient(135deg, ${t.financial_status_color} 0%, #ffffff 100%)`;
+                    if (healthIcon) healthIcon.style.color = t.financial_status_color;
+                }
+
+                // 2. 精准更新列表中的状态 (使用 data-bill-id)
+                if (targetRow) {
+                    targetRow.dataset.billVersion = result.version;
+                    // 状态映射：转为英文显示
+                    let displayStatus = '交易成功';
+                    if (['交易处理中', '进行中'].includes(result.status)) displayStatus = '处理中';
+                    if (['交易失败', '支付失败', '已退款'].includes(result.status)) displayStatus = '交易失败';
+
+                    // 更新状态单元格 (第5列)
+                    const statusCell = targetRow.cells[4];
+                    if (statusCell) {
+                        statusCell.innerHTML = `
+                            <div class="status-pill ${result.status_pill}">
+                                <div class="status-dot"></div>
+                                ${displayStatus}
+                            </div>
+                        `;
+                    }
+                    
+                    // 同步更新该行点击事件中的数据，防止重复点击弹出旧状态
+                    const clickCell = targetRow.cells[0];
+                    if (clickCell) {
+                        let onclickStr = clickCell.getAttribute('onclick');
+                        // 使用正则替换旧状态值
+                        onclickStr = onclickStr.replace(/status:\s*['"][^'"]*['"]/, `status: "${result.status}"`);
+                        clickCell.setAttribute('onclick', onclickStr);
+                    }
+                }
+                    
+                    // 提示成功并关闭
+                    if (window.QToast) {
+                        QToast.show('交易状态已更新', 'success');
+                    } else if (window.AppSystem) {
+                        AppSystem.showMessage('状态更新成功', 'success');
+                    }
+                    hideTransactionDetail();
+                } else {
+                    if (window.QToast) {
+                        QToast.show(result.message || '更新失败', 'error');
+                    } else if (window.AppSystem) {
+                        AppSystem.showMessage(result.message || '更新失败', 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating status:', error);
+                if (window.QToast) {
+                    QToast.show('网络错误或服务器异常，请稍后重试', 'error');
+                } else {
+                    alert('网络错误，请稍后重试');
+                }
+            } finally {
+                saveBtn.disabled = conflict;
+                saveBtn.innerText = originalText;
+            }
+        }
+
+        // 更新交易列表
+        function updateTransactionList(data) {
+            const tableBody = document.querySelector('.sales-table tbody');
+            const transactions = data.transactions;
+            
+            // 更新标题，显示当前分类
+            const sectionTitle = document.querySelector('.recent-sales-card h2.section-title');
+            if (data.selected_category) {
+                sectionTitle.innerHTML = `最近账单 (${data.selected_category})`;
+            } else {
+                sectionTitle.innerHTML = '最近账单';
+            }
+            
+            // 显示或隐藏清除筛选按钮
+            const clearFilterBtn = document.querySelector('.recent-sales-card a[onclick="clearFilter(event)"]');
+            if (data.selected_category) {
+                if (clearFilterBtn) {
+                    clearFilterBtn.style.display = 'inline';
+                }
+            } else {
+                if (clearFilterBtn) {
+                    clearFilterBtn.style.display = 'none';
+                }
+            }
+            
+            // 构建交易列表HTML
+            let html = '';
+            if (data.has_data) {
+                transactions.forEach(bill => {
+                    const amountSign = bill.bill_type === 'income' ? '+' : '-';
+                    // 转义引号，防止JSON解析错误
+                    const safeProduct = (bill.product_desc || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+                    const safeRemark = (bill.description || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+                    
+                    // 构建状态标签HTML (转为英文)
+                    let displayStatus = '交易成功';
+                    if (['交易处理中', '进行中'].includes(bill.status)) displayStatus = '处理中';
+                    if (['交易失败', '支付失败', '已退款'].includes(bill.status)) displayStatus = '交易失败';
+                    
+                    html += `
+                        <tr data-bill-id="${bill.id}" data-bill-version="${bill.version}">
+                            <td style="cursor: pointer;" onclick='showTransactionDetail({
+                                id: "${bill.id}",
+                                category: "${bill.category_display}",
+                                counterparty: "${bill.counterparty || '-'}",
+                                date: "${bill.trade_time}",
+                                status: "${bill.status}",
+                                amount: "${bill.amount.toFixed(2)}",
+                                type: "${bill.bill_type}",
+                                product: "${safeProduct}",
+                                remark: "${safeRemark}",
+                                payment: "${bill.payment_method_display}"
+                            })'>
+                                <div class="user-info-cell">
+                                    <div class="user-avatar">
+                                        <i class="${bill.payment_icon}" style="color: ${bill.icon_color};"></i>
+                                    </div>
+                                    <span class="user-name">${(bill.product_desc || bill.description || bill.counterparty || '无描述').substring(0, 15)}</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span style="font-size: 0.85rem; color: var(--secondary-blue); background: #F4F7FE; padding: 4px 10px; border-radius: 10px;">
+                                    ${bill.category_display}
+                                </span>
+                            </td>
+                            <td>
+                                <span style="font-size: 0.9rem; color: var(--text-main);">
+                                    ${bill.counterparty ? (bill.counterparty.length > 15 ? bill.counterparty.substring(0, 15) + '...' : bill.counterparty) : '-'}
+                                </span>
+                            </td>
+                            <td>${bill.trade_time}</td>
+                            <td>
+                                <div class="status-pill ${bill.status_pill}">
+                                    <div class="status-dot"></div>
+                                    ${displayStatus}
+                                </div>
+                            </td>
+                            <td class="amount-cell">
+                                ${amountSign}¥${bill.amount.toFixed(2)}
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                html = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 40px; color: var(--secondary-blue);">
+                            <i class="fas fa-file-import" style="font-size: 2rem; margin-bottom: 10px; display: block;"></i>
+                            <div style="font-weight: 700; margin-bottom: 5px;">暂无数据</div>
+                            <div style="font-size: 0.9rem; margin-bottom: 15px;">请先导入或添加数据</div>
+                            <a href="{% url 'bills:import_bill' %}" style="background: var(--primary-blue); color: white; padding: 8px 16px; border-radius: 20px; text-decoration: none; font-size: 0.9rem;">
+                                <i class="fas fa-upload"></i> 导入数据
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }
+            
+            // 更新表格内容
+            tableBody.innerHTML = html;
+        }
+    </script>
+{% endblock %}

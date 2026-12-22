@@ -1,0 +1,5 @@
+[
+  {"name": "anomaly_boundary", "previous_months": ["100", "100", "100"], "current_bills": ["150"], "status": "anomaly", "amount": "150.00", "count": 1, "evidence": ["100.00", "150.00", "1.50"]},
+  {"name": "no_anomaly", "previous_months": ["100", "100", "100"], "current_bills": ["149"], "status": "normal", "amount": "149.00", "count": 1, "evidence": []},
+  {"name": "grounded_suggestion", "previous_months": ["80", "95", "125"], "current_bills": ["71.20", "58.80", "45"], "status": "anomaly", "amount": "175.00", "count": 3, "evidence": ["100.00", "175.00", "1.75"]}
+]

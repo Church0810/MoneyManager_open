@@ -1,0 +1,15 @@
+<div data-evidence-fragment>
+    <p class="sw-evidence-label"><strong>{{ group.label }}</strong> · {{ page.paginator.count }} 笔</p>
+    {% if snapshot.prior_start and group.key == 'all' %}<p class="sw-muted">本期 {{ snapshot.start }} 至 {{ snapshot.end }}；上期 {{ snapshot.prior_start }} 至 {{ snapshot.prior_end }}。</p>
+    {% else %}<p class="sw-muted">{{ group.start }} 至 {{ group.end }}</p>{% endif %}
+    {% if groups|length > 1 %}<nav class="sw-actions sw-evidence-tabs" aria-label="切换账单范围">
+        {% for entry in groups %}<a class="sw-button" href="?scope={{ entry.key }}" data-evidence-link{% if entry.key == group.key %} aria-current="true"{% endif %}>{{ entry.label }}</a>{% endfor %}
+    </nav>{% endif %}
+    {% if changed %}<p class="sw-notice" role="status">账单或预算已变动，历史数字和当前明细可能不同。{% if show_original_count %}当前显示 {{ page.paginator.count }} / {{ snapshot.count }} 笔。{% endif %}可按最新数据重算。</p>{% endif %}
+    <ul class="sw-history sw-records">{% for bill, category in records %}<li><div><strong>{{ category }}</strong>{% if bill.counterparty %}<span> · {{ bill.counterparty }}</span>{% endif %}<small>{{ bill.trade_time|date:'Y-m-d H:i' }} · {{ bill.get_bill_type_display }} · 编号 {{ bill.pk }}</small></div><strong>¥{{ bill.amount }}</strong></li>{% empty %}<li class="sw-muted">没有可显示的账单。</li>{% endfor %}</ul>
+    {% if page.has_other_pages %}<nav class="sw-actions" aria-label="账单分页">{% if page.has_previous %}<a class="sw-link" data-evidence-link href="?scope={{ group.key }}&amp;page={{ page.previous_page_number }}">上一页</a>{% endif %}<span>第 {{ page.number }} / {{ page.paginator.num_pages }} 页</span>{% if page.has_next %}<a class="sw-link" data-evidence-link href="?scope={{ group.key }}&amp;page={{ page.next_page_number }}">下一页</a>{% endif %}</nav>{% endif %}
+    <p class="sw-muted sw-evidence-scope">{{ snapshot.scope }}</p>
+    {% if changed %}<form method="post" action="{% url 'smart_suggestions:suggestion_list' %}" data-async-submit>
+        {% csrf_token %}<input type="hidden" name="report_id" value="{{ suggestion.pk }}"><button class="sw-link" type="submit" name="report_action" value="refresh">按最新数据重算</button>
+    </form>{% endif %}
+</div>

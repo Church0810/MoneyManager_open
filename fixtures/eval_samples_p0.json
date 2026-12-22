@@ -1,0 +1,77 @@
+[
+  {
+    "model": "ai_assistant.qaevalsample",
+    "pk": 1,
+    "fields": {
+      "question": "这月一共花了多少（含中性还款）？",
+      "expected_intent": "income_expense_summary",
+      "expected_fields": {
+        "ac": "AC-04.3", "period": ["2026-12-01", "2026-12-31"],
+        "bills": [
+          {"bill_type": "expense", "amount": "800.00", "category": "food"},
+          {"bill_type": "neutral", "amount": "1500.00", "category": "credit_card_repayment"}
+        ],
+        "expense": "800.00", "income": "0.00", "balance": "-800.00"
+      },
+      "expected_answer_type": "numeric_with_scope",
+      "sample_type": "边界", "pass_status": null,
+      "notes": "T-01 查询层通过；问答端整体验收留待 T-10。"
+    }
+  },
+  {
+    "model": "ai_assistant.qaevalsample",
+    "pk": 2,
+    "fields": {
+      "question": "删除一笔支出后，这月总支出是多少？",
+      "expected_intent": "income_expense_summary",
+      "expected_fields": {
+        "ac": "AC-04.4", "period": ["2026-12-01", "2026-12-31"],
+        "bills": [
+          {"bill_type": "expense", "amount": "100.00", "category": "food", "is_deleted": true},
+          {"bill_type": "expense", "amount": "700.00", "category": "food"}
+        ],
+        "expense": "700.00", "income": "0.00", "balance": "-700.00"
+      },
+      "expected_answer_type": "numeric_with_scope",
+      "sample_type": "边界", "pass_status": null,
+      "notes": "T-01 查询层通过；问答端整体验收留待 T-10。"
+    }
+  },
+  {
+    "model": "ai_assistant.qaevalsample",
+    "pk": 3,
+    "fields": {
+      "question": "本月收入、支出、结余分别是多少？",
+      "expected_intent": "income_expense_summary",
+      "expected_fields": {
+        "ac": "AC-05.1", "period": ["2026-12-01", "2026-12-31"],
+        "bills": [
+          {"bill_type": "income", "amount": "2000.10", "category": "salary"},
+          {"bill_type": "expense", "amount": "38.20", "category": "food"},
+          {"bill_type": "expense", "amount": "26.30", "category": "transport"},
+          {"bill_type": "neutral", "amount": "1500.00", "category": "internal_transfer"},
+          {"bill_type": "expense", "amount": "100.00", "category": "food", "is_deleted": true}
+        ],
+        "expense": "64.50", "income": "2000.10", "balance": "1935.60"
+      },
+      "expected_answer_type": "numeric_with_scope",
+      "sample_type": "典型", "pass_status": null,
+      "notes": "确定性口径样本；包含小数、中性和软删除。"
+    }
+  },
+  {
+    "model": "ai_assistant.qaevalsample",
+    "pk": 4,
+    "fields": {
+      "question": "无账单月份的收支是多少？",
+      "expected_intent": "income_expense_summary",
+      "expected_fields": {
+        "ac": "AC-05.1", "period": ["2026-12-01", "2026-12-31"],
+        "bills": [], "expense": "0.00", "income": "0.00", "balance": "0.00"
+      },
+      "expected_answer_type": "empty",
+      "sample_type": "边界", "pass_status": null,
+      "notes": "零数据口径回归；此阶段不验收 LLM 空结果措辞。"
+    }
+  }
+]

@@ -1,0 +1,591 @@
+{% extends 'base.html' %}
+
+
+{% block title %}手动记账 - 向钱看{% endblock %}
+
+{% block extra_css %}
+<style>
+        /* 黑白简约配色方案 */
+        :root {
+            --primary-black: #1a1a1a;
+            --secondary-black: #2d2d2d;
+            --light-black: #404040;
+            --gray: #666666;
+            --light-gray: #999999;
+            --very-light-gray: #f5f5f5;
+            --white: #ffffff;
+            --off-white: #fafafa;
+            --border-radius: 8px;
+            --transition: all 0.3s ease;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* 记账页面专用样式 */
+        body {
+            background-color: var(--very-light-gray);
+            color: var(--primary-black);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            font-family: 'Playfair Display', serif;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 记账表单容器 */
+        .manual-entry-container {
+            width: 100%;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .entry-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+            padding: 50px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 标题样式 */
+        .card-title {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .card-title h2 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, var(--primary-black) 0%, var(--gray) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .card-title p {
+            color: var(--gray);
+            font-size: 1rem;
+        }
+
+        /* 表单网格 */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        /* 表单组样式 */
+        .form-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--primary-black);
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 15px 20px;
+            border: 1px solid var(--light-gray);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+            background: var(--white);
+            color: var(--primary-black);
+            box-sizing: border-box;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-black);
+            box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.1), 0 4px 15px rgba(26, 26, 26, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .form-group input:hover,
+        .form-group select:hover,
+        .form-group textarea:hover {
+            border-color: var(--primary-black);
+            background: var(--white);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* 金额输入框样式 */
+        .amount-input {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        /* 收/支切换按钮 */
+        .in-out-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--text-muted);
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        .toggle-btn.active[data-type="expense"] {
+            background: #FF4D4F;
+            color: white;
+            box-shadow: 0 10px 20px rgba(255, 77, 79, 0.3);
+        }
+
+        .toggle-btn.active[data-type="income"] {
+            background: #52C41A;
+            color: white;
+            box-shadow: 0 10px 20px rgba(82, 196, 26, 0.3);
+        }
+
+        .toggle-btn.active[data-type="neutral"] {
+            background: var(--primary-blue);
+            color: white;
+            box-shadow: 0 10px 20px rgba(67, 24, 255, 0.3);
+        }
+
+        .toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        /* 提交按钮 */
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary-black) 0%, var(--secondary-black) 100%);
+            color: var(--white);
+            border: none;
+            padding: 16px 30px;
+            border-radius: var(--border-radius);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow);
+            margin-top: 20px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .btn-submit:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-submit i {
+            margin-right: 10px;
+        }
+
+        /* 加载状态 */
+        .btn-loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .btn-loading .spinner {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .entry-card {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .card-title h2 {
+                font-size: 1.8rem;
+            }
+
+            .in-out-toggle {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .entry-card {
+                padding: 25px 15px;
+            }
+
+            .card-title h2 {
+                font-size: 1.6rem;
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 12px 15px;
+            }
+        }
+
+        /* 图标样式 */
+        .form-group i {
+            margin-right: 8px;
+            color: var(--primary-black);
+        }
+
+        /* 标签+图标组合 */
+        .label-with-icon {
+            display: flex;
+            align-items: center;
+        }
+
+        /* 表单底部信息 */
+        .form-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+{% include "bill_navigation.html" %}
+<div class="main-content">
+    <div class="manual-entry-container">
+        <div class="entry-card">
+            <div class="card-title">
+                <h2>
+                    <i class="fas fa-edit"></i>
+                    手动记账
+                </h2>
+                <p>记录您的每一笔收支，轻松管理财务</p>
+            </div>
+            
+            <form method="post" class="entry-form">
+                {% csrf_token %}
+                
+                <!-- 收/支切换 -->
+                <div class="in-out-toggle">
+                    <button type="button" class="toggle-btn active" data-type="expense">
+                        <i class="fas fa-minus-circle"></i>
+                        支出
+                    </button>
+                    <button type="button" class="toggle-btn" data-type="income">
+                        <i class="fas fa-plus-circle"></i>
+                        收入
+                    </button>
+                    <button type="button" class="toggle-btn" data-type="neutral">
+                        <i class="fas fa-exchange-alt"></i>
+                        中性转账
+                    </button>
+                </div>
+
+                <div id="type-hint" style="text-align: center; margin-bottom: 25px; color: var(--secondary-blue); font-size: 0.9rem; padding: 10px; background: rgba(67, 24, 255, 0.05); border-radius: 10px; display: none;">
+                    <i class="fas fa-info-circle"></i> <span id="hint-text">记录资产在内部账户间的流转（如银行卡提现到余额）</span>
+                </div>
+                
+                <input type="hidden" name="bill_type" value="{{ duplicate_entry.bill_type|default:'expense' }}" id="bill_type">
+                
+                <div class="form-grid">
+                    <!-- 交易时间 -->
+                    <div class="form-group">
+                        <label class="label-with-icon" for="manual-trade_time">
+                            <i class="fas fa-calendar-alt"></i>
+                            交易时间
+                        </label>
+                        <input type="datetime-local" id="manual-trade_time" name="trade_time" required value="{{ duplicate_entry.trade_time|default:current_datetime }}">
+                    </div>
+                    
+                    <!-- 交易类型/分类 -->
+                    <div class="form-group">
+                        <label class="label-with-icon" for="category_select">
+                            <i class="fas fa-tags"></i>
+                            交易分类
+                        </label>
+                        <select name="category" required id="category_select" data-submitted="{{ duplicate_entry.category }}">
+                            <option value="">请选择分类</option>
+                            {% for cat in expense_categories %}
+                                <option value="{{ cat.code }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- 交易对方 -->
+                    <div class="form-group">
+                        <label class="label-with-icon" id="counterparty_label" for="manual-counterparty">
+                            <i class="fas fa-user"></i>
+                            交易对方
+                        </label>
+                        <input type="text" id="manual-counterparty" name="counterparty" value="{{ duplicate_entry.counterparty }}" placeholder="请输入交易对象" required>
+                    </div>
+                    
+                    <!-- 支付方式 -->
+                    <div class="form-group">
+                        <label class="label-with-icon" id="payment_label" for="manual-payment_method">
+                            <i class="fas fa-credit-card"></i>
+                            支付方式
+                        </label>
+                        <select id="manual-payment_method" name="payment_method" required>
+                            <option value="">请选择方式</option>
+                            {% for method_code, method_name in payment_methods %}
+                                <option value="{{ method_code }}"{% if method_code == duplicate_entry.payment_method %} selected{% endif %}>{{ method_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- 商品说明 -->
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="label-with-icon" id="product_label" for="manual-product_desc">
+                            <i class="fas fa-shopping-bag"></i>
+                            商品说明
+                        </label>
+                        <textarea id="manual-product_desc" name="product_desc" placeholder="摘要信息...">{{ duplicate_entry.product_desc }}</textarea>
+                    </div>
+                    
+                    <!-- 金额 -->
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="label-with-icon" for="manual-amount">
+                            <i class="fas fa-yen-sign"></i>
+                            金额
+                        </label>
+                        <input type="number" id="manual-amount" name="amount" value="{{ duplicate_entry.amount }}" step="0.01" min="0" placeholder="请输入金额" required class="amount-input">
+                    </div>
+                    
+                    <!-- 当前状态 -->
+                    <div class="form-group">
+                        <label class="label-with-icon" for="manual-status">
+                            <i class="fas fa-check-circle"></i>
+                            当前状态
+                        </label>
+                        <select id="manual-status" name="status">
+                            <option value="交易成功"{% if not duplicate_entry or duplicate_entry.status == '交易成功' %} selected{% endif %}>交易成功</option>
+                            <option value="交易处理中"{% if duplicate_entry.status == '交易处理中' %} selected{% endif %}>交易处理中</option>
+                            <option value="进行中"{% if duplicate_entry.status == '进行中' %} selected{% endif %}>进行中</option>
+                            <option value="交易失败"{% if duplicate_entry.status == '交易失败' %} selected{% endif %}>交易失败</option>
+                            <option value="已退款"{% if duplicate_entry.status == '已退款' %} selected{% endif %}>已退款</option>
+                        </select>
+                    </div>
+                    
+                    <!-- 备注 -->
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label class="label-with-icon" for="manual-description">
+                            <i class="fas fa-comment"></i>
+                            备注
+                        </label>
+                        <textarea id="manual-description" name="description" placeholder="请输入备注信息">{{ duplicate_entry.description }}</textarea>
+                    </div>
+                </div>
+                
+                {% if duplicate_entry %}
+                <div role="alert">
+                    <p><strong>疑似重复账单</strong>：交易时间、金额、交易对方、收支类型、交易分类、商品说明和备注相同。请核对后修改信息，或勾选下方选项再保存。</p>
+                    <div>
+                        <input type="checkbox" id="confirm_new_bill" name="confirm_new_bill" value="1">
+                        <label for="confirm_new_bill">确认这是一笔新记账</label>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 提交按钮 -->
+                <button type="submit" class="btn-submit">
+                    <i class="fas fa-save"></i>
+                    保存记录
+                </button>
+                
+                <div class="form-footer">
+                    <p>记录将自动分类，您也可以手动调整</p>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script id="categories-data" type="application/json">
+{
+    "expense": [{% for cat in expense_categories %}{"code": "{{ cat.code }}", "name": "{{ cat.name }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+    "income": [{% for cat in income_categories %}{"code": "{{ cat.code }}", "name": "{{ cat.name }}"}{% if not forloop.last %},{% endif %}{% endfor %}],
+    "neutral": [{% for cat in neutral_categories %}{"code": "{{ cat.code }}", "name": "{{ cat.name }}"}{% if not forloop.last %},{% endif %}{% endfor %}]
+}
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const toggleBtns = document.querySelectorAll('.toggle-btn');
+        const billTypeInput = document.getElementById('bill_type');
+        const entryForm = document.querySelector('.entry-form');
+        const submitBtn = document.querySelector('.btn-submit');
+        const categorySelect = document.getElementById('category_select');
+        const categoriesData = JSON.parse(document.getElementById('categories-data').textContent);
+        
+        // 更新分类选项
+        function updateCategoryOptions(type) {
+            categorySelect.innerHTML = '<option value="">请选择分类</option>';
+            
+            if (categoriesData[type]) {
+                categoriesData[type].forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.code;
+                    option.textContent = cat.name;
+                    categorySelect.appendChild(option);
+                });
+            }
+        }
+
+        // 收/支切换逻辑
+        toggleBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const type = this.dataset.type;
+                // 移除所有按钮的active类
+                toggleBtns.forEach(b => b.classList.remove('active'));
+                // 给当前按钮添加active类
+                this.classList.add('active');
+                // 设置隐藏输入框的值
+                billTypeInput.value = type;
+                
+                // 切换分类列表
+                updateCategoryOptions(type);
+
+                // 更新提示信息
+                const typeHint = document.getElementById('type-hint');
+                const hintText = document.getElementById('hint-text');
+                if (type === 'neutral') {
+                    typeHint.style.display = 'block';
+                    hintText.innerText = '记录资产在内部账户间的流转（如银行卡提现到余额、归还信用卡）';
+                } else if (type === 'income') {
+                    typeHint.style.display = 'block';
+                    hintText.innerText = '记录您的劳动所得、投资收益、红包等资金流入';
+                } else {
+                    typeHint.style.display = 'none';
+                }
+
+                // 更新表单标签以适应不同交易场景
+                const counterpartyLabel = document.getElementById('counterparty_label');
+                const paymentLabel = document.getElementById('payment_label');
+                const productLabel = document.getElementById('product_label');
+                
+                if (type === 'neutral') {
+                    counterpartyLabel.innerHTML = '<i class="fas fa-sign-in-alt" style="color:#52C41A"></i> 收款方 (钱存入哪里？)';
+                    paymentLabel.innerHTML = '<i class="fas fa-sign-out-alt" style="color:#FF4D4F"></i> 出款方 (钱从哪出来？)';
+                    productLabel.innerHTML = '<i class="fas fa-file-alt"></i> 转账摘要/事由';
+                } else if (type === 'income') {
+                    counterpartyLabel.innerHTML = '<i class="fas fa-sign-out-alt" style="color:#FF4D4F"></i> 出款方 (谁给你的钱？)';
+                    paymentLabel.innerHTML = '<i class="fas fa-wallet" style="color:#52C41A"></i> 收款账户 (存到了哪里？)';
+                    productLabel.innerHTML = '<i class="fas fa-info-circle"></i> 款项来源说明';
+                } else {
+                    counterpartyLabel.innerHTML = '<i class="fas fa-user"></i> 收款方 (交易对象)';
+                    paymentLabel.innerHTML = '<i class="fas fa-credit-card"></i> 出款账户 (支付方式)';
+                    productLabel.innerHTML = '<i class="fas fa-shopping-bag"></i> 商品说明';
+                }
+            });
+        });
+        
+        if (categorySelect.dataset.submitted) {
+            document.querySelector(`.toggle-btn[data-type="${billTypeInput.value}"]`).click();
+            categorySelect.value = categorySelect.dataset.submitted;
+        }
+
+        // 设置默认时间为当前时间
+        const now = new Date();
+        const formattedDate = now.toISOString().slice(0, 16);
+        const timeInput = document.querySelector('input[name="trade_time"]');
+        if (timeInput && !timeInput.value) {
+            timeInput.value = formattedDate;
+        }
+        
+        // 表单提交效果
+        if (entryForm && submitBtn) {
+            entryForm.addEventListener('submit', function(e) {
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin spinner"></i> 保存中...';
+                submitBtn.classList.add('btn-loading');
+            });
+        }
+        
+        // 表单输入效果
+        const inputs = document.querySelectorAll('input, select, textarea');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.querySelector('label').style.color = '#1a1a1a';
+            });
+
+            input.addEventListener('blur', function() {
+                this.parentElement.querySelector('label').style.color = '#666666';
+            });
+        });
+        
+        // 添加快捷键功能（ESC键回到主页）
+        document.addEventListener('keydown', function(e) {
+            // ESC键（27）回到主页
+            if (e.keyCode === 27) {
+                window.location.href = '{% url 'home' %}';
+            }
+        });
+    });
+</script>
+{% endblock %}

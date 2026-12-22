@@ -1,0 +1,20 @@
+<h3>{{ label }}类目</h3>
+{% if figures.categories %}
+    <div class="review-scroll">
+        <table>
+            <thead><tr><th scope="col">类目</th><th scope="col">本月金额</th><th scope="col">占比</th><th scope="col">上月金额</th><th scope="col">环比变化</th></tr></thead>
+            <tbody>
+                {% for row in figures.categories %}
+                    <tr><th scope="row">{{ row.name }}</th>
+                        <td>{{ row.amount|floatformat:2 }} 元</td>
+                        <td>{% if row.share is not None %}{{ row.share|floatformat:2 }}%{% else %}—{% endif %}</td>
+                        <td>{{ row.previous|floatformat:2 }} 元</td>
+                        <td>{% if row.mom is not None %}{{ row.mom|floatformat:2 }}%{% else %}—{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p>本月与上月暂无{{ label }}账单。</p>
+{% endif %}

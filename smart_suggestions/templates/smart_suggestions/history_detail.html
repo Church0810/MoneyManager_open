@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}历史建议详情 - 向钱看{% endblock %}
+
+{% block content %}
+<!-- 历史建议详情页面 -->
+<div class="container-fluid mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10 col-xl-8">
+            <!-- 建议详情卡片 -->
+            <div class="card" style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: none; border-radius: 16px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08); overflow: hidden; transition: all 0.3s ease;">
+                <div class="card-body" style="padding: 40px;">
+                    <div class="suggestion-detail fade-in">
+                        <!-- 顶部导航 -->
+                        <div class="mb-6" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; padding: 20px 30px; background: linear-gradient(135deg, #6b46c1 0%, #7c3aed 25%, #8b5cf6 50%, #a78bfa 75%, #c4b5fd 100%); border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);">
+                            <h1 style="font-weight: 700; color: white; margin: 0; font-size: 24px;">历史建议详情</h1>
+                            <a href="{% url 'smart_suggestions:history_list' %}" class="btn btn-light" style="border-radius: 8px; font-weight: 600; display: inline-flex; align-items: center; padding: 8px 16px; border: none; background: white; color: #6b46c1; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
+                                <i class="fas fa-arrow-left mr-1"></i> 返回列表
+                            </a>
+                        </div>
+                        
+                        <!-- 建议头部 -->
+                        <div class="suggestion-header mb-5" style="display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 28px; border-bottom: 2px solid rgba(102, 126, 234, 0.1);">
+                            <div>
+                                <h3 class="suggestion-title mb-3" style="color: #2d3748; font-weight: 800; font-size: 24px; margin-bottom: 16px; line-height: 1.3;">
+                                    {% if suggestion.user_query %}
+                                        {{ suggestion.user_query }}
+                                    {% else %}
+                                        {{ suggestion.get_suggestion_type_display }}
+                                    {% endif %}
+                                </h3>
+                                <span class="suggestion-type" style="font-size: 14px; padding: 8px 24px; border-radius: 25px; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3); display: inline-block;">
+                                    {{ suggestion.get_suggestion_type_display }}
+                                </span>
+                            </div>
+                            <div class="suggestion-meta" style="font-size: 14px; color: #718096; display: flex; flex-direction: column; gap: 12px; background: rgba(102, 126, 234, 0.05); padding: 16px; border-radius: 12px; border-left: 3px solid #667eea;">
+                                <span class="created-at d-flex align-items-center" style="gap: 8px;">
+                                    <i class="fas fa-clock" style="color: #667eea; font-weight: bold;"></i>
+                                    <span>{{ suggestion.created_at|date:"Y年m月d日 H:i" }}</span>
+                                </span>
+                                <span class="source d-flex align-items-center" style="gap: 8px;">
+                                    <i class="fas fa-database" style="color: #667eea; font-weight: bold;"></i>
+                                    <span>{{ suggestion.source }}</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- 建议内容 -->
+                        <div class="suggestion-content mb-5">
+                            <h5 class="mb-3" style="color: #2d3748; font-weight: 700; font-size: 20px; display: flex; align-items: center; gap: 10px;">
+                                <i class="fas fa-lightbulb" style="color: #667eea;"></i>
+                                建议内容
+                            </h5>
+                            <div class="content-text" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%); padding: 32px; border-radius: 16px; color: #2d3748; white-space: pre-wrap; line-height: 2; font-size: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05); border: 1px solid rgba(102, 126, 234, 0.1); transition: all 0.3s ease;">
+                                {{ suggestion.content }}
+                            </div>
+                        </div>
+
+                        <!-- 建议元数据 -->
+                        <div class="suggestion-metadata mb-5" style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%); padding: 32px; border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05); border: 1px solid rgba(102, 126, 234, 0.1);">
+                            <h5 class="mb-4" style="color: #2d3748; font-weight: 700; font-size: 20px; display: flex; align-items: center; gap: 10px;">
+                                <i class="fas fa-info-circle" style="color: #667eea;"></i>
+                                建议信息
+                            </h5>
+                            <div class="row" style="gap: 24px;">
+
+                                <div class="col-md-4">
+                                    <div class="metadata-item" style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); border-left: 3px solid #667eea; transition: all 0.3s ease;">
+                                        <div class="mb-1" style="color: #718096; font-size: 14px; font-weight: 500;">阅读状态</div>
+                                        <div style="color: #2d3748; font-size: 24px; font-weight: 700;">
+                                            {% if suggestion.is_read %}
+                                            <span style="color: #48bb78; display: flex; align-items: center; gap: 8px;">
+                                                <i class="fas fa-check-circle"></i> 已读
+                                            </span>
+                                            {% else %}
+                                            <span style="color: #a0aec0; display: flex; align-items: center; gap: 8px;">
+                                                <i class="fas fa-circle"></i> 未读
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="metadata-item" style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); border-left: 3px solid #667eea; transition: all 0.3s ease;">
+                                        <div class="mb-1" style="color: #718096; font-size: 14px; font-weight: 500;">建议ID</div>
+                                        <div style="color: #2d3748; font-size: 24px; font-weight: 700;">{{ suggestion.id }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* 全局样式变量 */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --primary-color: #667eea;
+        --secondary-color: #718096;
+        --success-color: #48bb78;
+        --light-color: #f7fafc;
+        --dark-color: #2d3748;
+    }
+    
+    /* 建议详情样式 */
+    .suggestion-detail {
+        font-size: 16px;
+    }
+    
+    /* 卡片悬停效果 */
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+    }
+    
+    /* 元数据项悬停效果 */
+    .metadata-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    
+    /* 内容文本悬停效果 */
+    .content-text:hover {
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    
+    /* 按钮悬停效果 */
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+        .container-fluid {
+            padding: 0 16px;
+        }
+        
+        .card-body {
+            padding: 24px !important;
+        }
+        
+        .suggestion-header {
+            flex-direction: column !important;
+            gap: 24px;
+        }
+        
+        .suggestion-title {
+            font-size: 24px !important;
+        }
+        
+        .suggestion-meta {
+            width: 100%;
+        }
+        
+        .content-text {
+            padding: 24px !important;
+            font-size: 15px !important;
+        }
+        
+        .suggestion-metadata {
+            padding: 24px !important;
+        }
+        
+        .metadata-item {
+            padding: 16px !important;
+        }
+        
+        .metadata-item div:last-child {
+            font-size: 20px !important;
+        }
+        
+        .suggestion-actions {
+            flex-direction: column !important;
+        }
+        
+        .btn {
+            width: 100% !important;
+        }
+    }
+    
+    /* 动画效果 */
+    .fade-in {
+        animation: fadeIn 0.8s ease-in-out;
+    }
+    
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* 平滑滚动 */
+    html {
+        scroll-behavior: smooth;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}复盘关联账单 - 向钱看{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ai_assistant/review.css' %}">
+{% endblock %}
+{% block content %}
+<main class="monthly-review">
+    <h1>{{ month|date:'Y年n月' }}{{ category_name }}支出账单</h1>
+    <p>{{ scope }}</p>
+    <div class="review-scroll">
+        <table>
+            <thead><tr><th scope="col">编号</th><th scope="col">交易时间</th><th scope="col">商品说明</th><th scope="col">金额</th></tr></thead>
+            <tbody>
+                {% for record in records %}
+                    <tr><td>{{ record.pk }}</td><td>{{ record.trade_time|date:'Y-m-d H:i' }}</td>
+                        <td>{{ record.product_desc|default:'—' }}</td><td>{{ record.amount|floatformat:2 }} 元</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <a href="{% url 'ai_assistant:review' %}">返回月度复盘</a>
+</main>
+{% endblock %}

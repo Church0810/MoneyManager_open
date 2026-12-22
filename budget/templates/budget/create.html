@@ -1,0 +1,377 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+
+{% block title %}创建预算 - 向钱看{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 智能建议数据
+    const suggestions = {{ suggestions_json|safe }};
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // ... (保持原有的日期计算逻辑)
+        const periodSelect = document.getElementById('period');
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
+        
+        // 智能填充函数
+        window.applySuggestion = function() {
+            const catId = document.getElementById('category').value;
+            const amountInput = document.getElementById('amount');
+            if (catId && suggestions[catId] !== undefined) {
+                const val = suggestions[catId].toFixed(2);
+                amountInput.value = val;
+                amountInput.classList.add('fade-in');
+                setTimeout(() => amountInput.classList.remove('fade-in'), 500);
+            } else {
+                QAlert('暂无该分类的历史消费数据参考', 'info');
+            }
+        };
+
+        // 批量智能填充
+        window.applyBatchSuggestions = function() {
+            Object.keys(suggestions).forEach(catId => {
+                const input = document.getElementById(`amount-${catId}`);
+                if (input) {
+                    input.value = suggestions[catId].toFixed(2);
+                }
+            });
+        };
+        const modeToggle = document.getElementById('mode-toggle');
+        const basicMode = document.getElementById('basic-mode');
+        const advancedMode = document.getElementById('advanced-mode');
+        const selectAll = document.getElementById('select-all');
+        const batchFillBtn = document.getElementById('batch-fill-btn');
+        const batchAmount = document.getElementById('batch-amount');
+        
+        // 定义周期对应的日期范围计算函数
+        function calculateDateRange(period, startDate) {
+            // 处理YYYY/MM/DD格式的日期
+            let start;
+            if (startDate.includes('/')) {
+                const [year, month, day] = startDate.split('/').map(Number);
+                start = new Date(year, month - 1, day);
+            } else {
+                start = new Date(startDate);
+            }
+            let end = new Date(start);
+            
+            switch(period) {
+                case 'daily':
+                    // 天：开始和结束日期相同
+                    break;
+                case 'weekly':
+                    // 周：从开始日期到7天后
+                    end.setDate(start.getDate() + 6);
+                    break;
+                case 'monthly':
+                    // 月度：从开始日期到下个月的同一天减去1天
+                    end.setMonth(start.getMonth() + 1);
+                    end.setDate(end.getDate() - 1);
+                    break;
+                case 'quarterly':
+                    // 季度：从开始日期到3个月后减去1天
+                    end.setMonth(start.getMonth() + 3);
+                    end.setDate(end.getDate() - 1);
+                    break;
+                case 'annual':
+                    // 年度：从开始日期到1年后减去1天
+                    end.setFullYear(start.getFullYear() + 1);
+                    end.setDate(end.getDate() - 1);
+                    break;
+            }
+            
+            // 格式化日期为YYYY-MM-DD，便于表单提交
+            const formatDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+            
+            return {
+                start: formatDate(start),
+                end: formatDate(end)
+            };
+        }
+        
+        // 处理预算周期变化
+        periodSelect.addEventListener('change', function() {
+            const period = this.value;
+            const currentStartDate = startDateInput.value;
+            
+            // 只有当开始日期已设置时才计算结束日期
+            if (currentStartDate) {
+                // 计算新的日期范围
+                const dateRange = calculateDateRange(period, currentStartDate);
+                
+                // 更新结束日期，保持与输入框格式一致
+                if (currentStartDate.includes('/')) {
+                    // 如果开始日期是YYYY/MM/DD格式，结束日期也保持该格式
+                    const [year, month, day] = dateRange.end.split('-');
+                    endDateInput.value = `${year}/${month}/${day}`;
+                } else {
+                    endDateInput.value = dateRange.end;
+                }
+            }
+        });
+        
+        // 处理开始日期变化
+        startDateInput.addEventListener('change', function() {
+            const period = periodSelect.value;
+            const newStartDate = this.value;
+            
+            // 只有当周期已设置时才计算结束日期
+            if (period) {
+                // 计算新的日期范围
+                const dateRange = calculateDateRange(period, newStartDate);
+                
+                // 更新结束日期，保持与输入框格式一致
+                if (newStartDate.includes('/')) {
+                    // 如果开始日期是YYYY/MM/DD格式，结束日期也保持该格式
+                    const [year, month, day] = dateRange.end.split('-');
+                    endDateInput.value = `${year}/${month}/${day}`;
+                } else {
+                    endDateInput.value = dateRange.end;
+                }
+            }
+        });
+        
+        // 监听Flatpickr的onChange事件，确保日期变化时能触发我们的逻辑
+        if (typeof flatpickr !== 'undefined') {
+            // 为开始日期输入框添加Flatpickr事件监听，强制使用中文
+            flatpickr(startDateInput, {
+                locale: 'zh',  // 强制使用中文，确保月份显示为中文（注意：正确的选项名是locale，不是language）
+                onChange: function(selectedDates, dateStr, instance) {
+                    // 触发原生change事件，确保我们的逻辑能执行
+                    startDateInput.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+        
+        // 模式切换功能
+        modeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                // 切换到高级模式
+                basicMode.style.display = 'none';
+                advancedMode.style.display = 'block';
+                
+                // 移除基础模式字段的required属性
+                document.getElementById('name').removeAttribute('required');
+                document.getElementById('amount').removeAttribute('required');
+                document.getElementById('category').removeAttribute('required');
+            } else {
+                // 切换到基础模式
+                basicMode.style.display = 'block';
+                advancedMode.style.display = 'none';
+                
+                // 添加基础模式字段的required属性
+                document.getElementById('name').setAttribute('required', 'required');
+                document.getElementById('amount').setAttribute('required', 'required');
+                document.getElementById('category').setAttribute('required', 'required');
+            }
+        });
+        
+        // 页面加载时初始化模式
+        // 默认为基础模式，所以添加required属性
+        document.getElementById('name').setAttribute('required', 'required');
+        document.getElementById('amount').setAttribute('required', 'required');
+        document.getElementById('category').setAttribute('required', 'required');
+        
+        // 全选/取消全选功能
+        selectAll.addEventListener('change', function() {
+            const checkboxes = document.querySelectorAll('.category-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+        });
+        
+        // 批量填充金额功能
+        batchFillBtn.addEventListener('click', function() {
+            const amount = batchAmount.value;
+            if (!amount) return;
+            
+            const checkboxes = document.querySelectorAll('.category-checkbox:checked');
+            checkboxes.forEach(checkbox => {
+                const categoryId = checkbox.value;
+                const amountInput = document.getElementById(`amount-${categoryId}`);
+                if (amountInput) {
+                    amountInput.value = amount;
+                }
+            });
+        });
+        
+        // 分类折叠/展开功能
+        const toggleButtons = document.querySelectorAll('.toggle-category');
+        toggleButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const categoryId = this.dataset.category;
+                const subCategories = document.querySelectorAll(`.sub-category[data-parent="${categoryId}"]`);
+                subCategories.forEach(subCategory => {
+                    if (subCategory.style.display === 'none') {
+                        subCategory.style.display = 'table-row';
+                        this.innerHTML = '<i class="fas fa-chevron-down"></i>';
+                    } else {
+                        subCategory.style.display = 'none';
+                        this.innerHTML = '<i class="fas fa-chevron-right"></i>';
+                    }
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+    <div class="top-nav">
+        <div class="top-nav-left">
+            <span class="greeting-text">
+                <a href="{% url 'budget:budget_list' %}" style="color: inherit; text-decoration: none;">预算中心</a> / 创建新预算
+            </span>
+            <h2>规划财务未来</h2>
+        </div>
+        <a href="{% url 'budget:budget_list' %}" class="user-account-btn" style="text-decoration: none; background: #EDF2F7; color: var(--text-main);">
+            <i class="fas fa-arrow-left"></i> 返回列表
+        </a>
+    </div>
+
+    <div class="glass" style="max-width: 800px; margin: 0 auto; padding: 30px;">
+        <form method="POST" action="{% url 'budget:budget_create' %}">
+            {% csrf_token %}
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">预算周期</label>
+                    <select id="period" name="period" required class="form-control" style="padding: 12px;">
+                        <option value="daily">每日</option>
+                        <option value="weekly">每周</option>
+                        <option value="monthly" selected>每月</option>
+                        <option value="quarterly">每季度</option>
+                        <option value="annual">每年</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">预算模式</label>
+                    <div style="display: flex; align-items: center; gap: 10px; padding-top: 10px;">
+                        <span style="font-size: 0.9rem; color: var(--text-muted);">单一创建</span>
+                        <label class="switch">
+                            <input type="checkbox" id="mode-toggle">
+                            <span class="slider round"></span>
+                        </label>
+                        <span style="font-size: 0.9rem; color: var(--text-muted);">批量创建</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px;">
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">开始日期</label>
+                    <input type="date" id="start_date" name="start_date" required class="form-control" style="padding: 12px;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main); margin-bottom: 8px; display: block;">结束日期</label>
+                    <input type="date" id="end_date" name="end_date" required class="form-control" style="padding: 12px;">
+                </div>
+            </div>
+
+            <!-- 基础模式 -->
+            <div id="basic-mode" class="card" style="border: 1px solid #F1F5F9; background: #FAFBFF;">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label class="form-label" style="font-weight: 600; color: var(--text-main);">预算名称</label>
+                    <input type="text" id="name" name="name" placeholder="例如: 1月生活费" class="form-control" style="padding: 12px;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 600; color: var(--text-main);">所属分类</label>
+                        <select id="category" name="category" class="form-control" style="padding: 12px;">
+                            <option value="">选择分类...</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" style="font-weight: 600; color: var(--text-main);">
+                            预算金额 
+                            <button type="button" onclick="applySuggestion()" style="border: none; background: none; color: var(--primary-blue); cursor: pointer; font-size: 0.8rem; margin-left: 5px;">
+                                <i class="fas fa-magic"></i> 智能参考
+                            </button>
+                        </label>
+                        <input type="number" id="amount" name="amount" step="0.01" class="form-control" placeholder="¥ 0.00" style="padding: 12px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 高级模式 (略有调整) -->
+            <div id="advanced-mode" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h4 style="color: var(--text-main);">批量配置分类预算</h4>
+                    <button type="button" onclick="applyBatchSuggestions()" class="btn btn-secondary" style="font-size: 0.8rem; text-transform: none;">
+                        <i class="fas fa-magic"></i> 全部分类智能参考
+                    </button>
+                </div>
+                <!-- ... 原有的表格部分 ... -->
+                <div style="display: flex; gap: 15px; margin-bottom: 20px; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="select-all" style="width: 16px; height: 16px;">
+                        <label for="select-all" style="color: var(--text-light); font-weight: 500;">全选</label>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="number" id="batch-amount" step="0.01" placeholder="批量填充金额" style="padding: 8px; border: 1px solid var(--dark-glass-border); border-radius: 8px; background: var(--dark-glass-bg); color: var(--text-light);">
+                        <button type="button" id="batch-fill-btn" class="btn btn-primary btn-sm">
+                            <i class="fas fa-fill-drip"></i> 批量填充
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 分类表格 -->
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse; color: var(--text-light);">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--dark-glass-border);">
+                                <th style="padding: 12px; text-align: left; width: 50%;">分类名称</th>
+                                <th style="padding: 12px; text-align: left; width: 30%;">预算金额</th>
+                                <th style="padding: 12px; text-align: left; width: 20%;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category in categories %}
+                                <tr class="main-category">
+                                    <td style="padding: 12px; border-bottom: 1px solid var(--dark-glass-border);">
+                                        <button type="button" class="toggle-category" data-category="{{ category.id }}" style="background: none; border: none; color: var(--text-light); cursor: pointer; margin-right: 5px;">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </button>
+                                        {{ category.name }}
+                                    </td>
+                                    <td style="padding: 12px; border-bottom: 1px solid var(--dark-glass-border);">
+                                        <input type="number" id="amount-{{ category.id }}" name="amounts[{{ category.id }}]" step="0.01" placeholder="输入预算金额" style="width: 100%; padding: 8px; border: 1px solid var(--dark-glass-border); border-radius: 8px; background: var(--dark-glass-bg); color: var(--text-light);">
+                                    </td>
+                                    <td style="padding: 12px; border-bottom: 1px solid var(--dark-glass-border);">
+                                        <input type="checkbox" class="category-checkbox" value="{{ category.id }}" style="width: 16px; height: 16px;">
+                                    </td>
+                                </tr>
+                                <!-- 子分类占位符（如果有） -->
+                                {% comment %}
+                                <!-- 目前分类为扁平结构，如需支持父子分类，可在此添加 -->
+                                {% endcomment %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 提交按钮 -->
+            <div class="btn-group" style="display: flex; gap: 15px; margin-top: 30px;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> 创建预算
+                </button>
+                <a href="{% url 'budget:budget_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> 取消
+                </a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

@@ -1,0 +1,6 @@
+<nav class="bill-navigation" aria-label="账单操作">
+    <a href="{% url 'analytics:imported_bills' %}"{% if request.resolver_match.view_name == 'analytics:imported_bills' %} aria-current="page"{% endif %}>账单清单</a>
+    <a href="{% url 'bills:manual_entry' %}"{% if request.resolver_match.view_name == 'bills:manual_entry' %} aria-current="page"{% endif %}>手工记账</a>
+    <a href="{% url 'ai_assistant:page' %}"{% if request.resolver_match.view_name == 'ai_assistant:page' %} aria-current="page"{% endif %}>AI 记账</a>
+    <a href="{% url 'bills:import_bill' %}"{% if request.resolver_match.view_name == 'bills:import_bill' %} aria-current="page"{% endif %}>导入账单</a>
+</nav>

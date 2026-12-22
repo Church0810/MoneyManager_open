@@ -1,0 +1,26 @@
+.assistant-page { max-width: 960px; margin-inline: auto; min-width: 0; }
+.assistant-page :is(form, article) {
+  background: var(--card-bg); border: 1px solid var(--border-color, #ccd5df);
+  border-radius: var(--border-radius-lg); padding: clamp(.75rem, 3vw, 1.25rem); margin: 1rem 0;
+  overflow-wrap: anywhere;
+}
+.assistant-page label { display: block; margin: .5rem 0; }
+.assistant-page :is(textarea, input:not([type=hidden]), select) {
+  box-sizing: border-box; display: block; width: 100%; max-width: 100%; padding: .55rem;
+  font: inherit; color: var(--text-main); background: var(--bg-color);
+  border: 1px solid var(--border-color, #8799b0); border-radius: .4rem;
+}
+.assistant-page textarea { min-height: 5rem; resize: vertical; }
+.assistant-page button {
+  margin: .625rem .375rem 0 0; padding: .5rem .875rem; min-height: 44px;
+  background: var(--primary-blue); color: #fff; border: 1px solid transparent;
+  border-radius: .5rem; font: inherit; cursor: pointer;
+}
+.assistant-page :is(#cancel-supplement, #cards button + button) {
+  background: var(--card-bg); color: var(--text-main); border-color: var(--border-color, #8799b0);
+}
+.assistant-page button:disabled { opacity: .65; cursor: wait; }
+.assistant-page :is(#message, #ask-message, pre) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-page .assistant-table { overflow-x: auto; max-width: 100%; margin-bottom: 1rem; }
+.assistant-page .assistant-table table { min-width: 27rem; width: 100%; }
+.assistant-page .assistant-table :is(th, td) { padding: .5rem; text-align: left; }

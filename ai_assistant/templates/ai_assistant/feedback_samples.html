@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}抽取反馈 - 向钱看{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'ai_assistant/assistant.css' %}">{% endblock %}
+{% block content %}
+<div class="assistant-page">
+<h1>抽取反馈</h1><a href="{% url 'ai_assistant:page' %}">返回 AI 记账助手</a>
+{% for sample in samples %}
+<article class="answer-card"><h2>{{ sample.created_at|date:"Y-m-d H:i" }}</h2>
+<p>{{ sample.input_text }}</p>
+{% if sample.eval_sample %}<p>已加入评测</p>{% else %}
+<form method="post" action="{% url 'ai_assistant:feedback_convert' sample.pk %}">{% csrf_token %}
+<button type="submit">加入评测</button></form>
+{% endif %}</article>
+{% empty %}<p>暂无已确认账单的抽取反馈。</p>{% endfor %}
+</div>
+{% endblock %}

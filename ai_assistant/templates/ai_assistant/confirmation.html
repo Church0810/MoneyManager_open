@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}AI 记账助手 - 向钱看{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'ai_assistant/assistant.css' %}">{% endblock %}
+{% block content %}
+<div class="assistant-page" data-bill-list="{% url 'analytics:imported_bills' %}">
+<h1>AI 记账助手</h1>
+{% include 'bill_navigation.html' %}
+<nav class="ui-actions assistant-modes" aria-label="助手操作">
+  <a class="ui-action" href="#record-mode" data-assistant-mode="record-mode" aria-current="true">一句话记账</a>
+  <a class="ui-action" href="#ask-mode" data-assistant-mode="ask-mode">问我的账单</a>
+</nav>
+<section id="record-mode" aria-labelledby="record-heading">
+<h2 id="record-heading">一句话记账</h2>
+<form id="extract-form" data-async-submit method="post">{% csrf_token %}<label for="text">账单描述</label>
+<textarea id="text" required placeholder="例如：中午和同事吃饭花了38，记餐饮"></textarea>
+<button type="submit">生成确认卡片</button>
+<button id="supplement" type="submit" hidden>补充上一句</button>
+<button id="cancel-supplement" type="button" hidden>取消补充</button></form>
+<p id="message" role="status"></p>
+<div id="record-next" class="ui-actions" hidden>
+  <a id="record-detail" class="ui-action" href="{% url 'analytics:imported_bills' %}" hidden>查看这笔账单</a>
+  <button id="record-again" class="ui-action" type="button" hidden>再记一笔</button>
+  <a id="record-manual" class="ui-action" href="{% url 'bills:manual_entry' %}" hidden>改用手工记账</a>
+</div>
+<section id="cards" aria-label="待确认账单"></section>
+</section>
+<section id="ask-mode" aria-labelledby="ask-heading">
+<h2 id="ask-heading">查询自己的账单</h2><form id="ask-form" data-async-submit method="post">{% csrf_token %}<label for="question">问题（可继续追问）</label>
+<textarea id="question" required maxlength="4000" placeholder="上个月餐饮花了多少"></textarea><button type="submit">查询</button></form>
+<p id="ask-message" role="status"></p><section id="answers" aria-label="问答记录" aria-live="polite"></section>
+</section>
+<a href="{% url 'ai_assistant:feedback_samples' %}">查看抽取反馈</a>
+</div>
+{% endblock %}
+{% block extra_js %}
+{{ category_choices|json_script:"category-choices" }}{{ direction_choices|json_script:"direction-choices" }}
+<script src="{% static 'ai_assistant/confirmation.js' %}" defer></script>
+<script src="{% static 'ai_assistant/ask.js' %}" defer></script>
+{% endblock %}

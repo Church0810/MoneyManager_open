@@ -1,0 +1,17 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>当前离线 · 向钱看</title>
+  <link rel="stylesheet" href="{% static 'pwa/offline.css' %}">
+</head>
+<body>
+  <main aria-labelledby="offline-title">
+    <img src="{% static 'pwa/icon-192.png' %}" alt="" width="64" height="64">
+    <h1 id="offline-title">当前离线，数据将在联网后更新</h1>
+    <p>离线壳仅供查看提示。账单和报表需联网加载，离线时不能记账或修改记录。</p>
+    <a href="{% url 'home' %}">联网后重新打开</a>
+  </main>
+</body>
+</html>

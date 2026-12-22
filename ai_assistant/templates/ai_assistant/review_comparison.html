@@ -1,0 +1,6 @@
+<tr>
+    <th scope="row">{{ label }}</th>
+    <td>{{ figures.previous|floatformat:2 }} 元</td>
+    <td>{{ figures.change|floatformat:2 }} 元</td>
+    <td>{% if figures.mom is not None %}{{ figures.mom|floatformat:2 }}%{% else %}上月无可比较金额{% endif %}</td>
+</tr>

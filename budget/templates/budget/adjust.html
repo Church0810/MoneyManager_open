@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}调整预算 - {{ budget.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .adjust-container {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    .current-info {
+        background: rgba(67, 24, 255, 0.05);
+        padding: 20px;
+        border-radius: 15px;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+    .amount-label {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin-bottom: 5px;
+    }
+    .amount-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--primary-blue);
+    }
+    .quick-amounts {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .quick-btn {
+        padding: 10px;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        background: white;
+        cursor: pointer;
+        transition: var(--transition);
+        font-size: 0.85rem;
+    }
+    .quick-btn:hover {
+        border-color: var(--primary-blue);
+        color: var(--primary-blue);
+        background: rgba(67, 24, 255, 0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="top-nav">
+        <div class="top-nav-left">
+            <span class="greeting-text">
+                <a href="{% url 'budget:budget_list' %}" style="color: inherit; text-decoration: none;">预算中心</a> / 
+                <a href="{% url 'budget:budget_detail' budget.id %}" style="color: inherit; text-decoration: none;">详情分析</a> / 调整额度
+            </span>
+            <h2>调整预算金额</h2>
+        </div>
+        <a href="{% url 'budget:budget_detail' budget.id %}" class="user-account-btn" style="text-decoration: none; background: #EDF2F7; color: var(--text-main);">
+            <i class="fas fa-arrow-left"></i> 返回详情
+        </a>
+    </div>
+
+    <div class="adjust-container">
+        <div class="card">
+            <div class="current-info">
+                <div class="amount-label">当前预算总额</div>
+                <div class="amount-value">¥{{ budget.amount|floatformat:2 }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;">
+                    分类：{{ budget.category.name }} | 周期：{{ budget.get_period_display }}
+                </div>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-main);">
+                        调整金额 (正数增加，负数减少)
+                    </label>
+                    <input type="number" id="adjust_amount" name="adjust_amount" step="0.01" class="form-control" 
+                           placeholder="例如: 100 或 -50" required
+                           style="font-size: 1.2rem; padding: 15px;">
+                </div>
+
+                <div class="quick-amounts">
+                    <button type="button" class="quick-btn" onclick="setAdj(50)">+50</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(100)">+100</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(500)">+500</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(1000)">+1000</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(-50)">-50</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(-100)">-100</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(-500)">-500</button>
+                    <button type="button" class="quick-btn" onclick="setAdj(-1000)">-1000</button>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label style="display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-main);">调整原因</label>
+                    <input type="text" name="reason" required maxlength="200" class="form-control" placeholder="请填写调整原因"
+                           style="padding: 12px;">
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <button type="submit" class="user-account-btn" style="flex: 2; justify-content: center; background: var(--primary-blue);">
+                        确认提交调整
+                    </button>
+                    <a href="{% url 'budget:budget_detail' budget.id %}" class="user-account-btn" 
+                       style="flex: 1; justify-content: center; background: #EDF2F7; color: var(--text-main); text-decoration: none;">
+                        取消
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function setAdj(val) {
+            document.getElementById('adjust_amount').value = val;
+        }
+    </script>
+{% endblock %}

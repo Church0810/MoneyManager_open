@@ -1,0 +1,444 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<style>
+    :root {
+        --note-bg: #F4F7FE;
+        --note-text: #1B2559;
+        --note-accent: #4318FF;
+        --note-muted: #A3AED0;
+    }
+
+    .edit-container {
+        max-width: 700px;
+        margin: 20px auto;
+        padding: 0 20px;
+        background: var(--note-bg);
+        min-height: auto;
+    }
+
+    .glass-card {
+        background: #fff;
+        border-radius: 30px;
+        padding: 30px 40px;
+        border: 1px solid #E9EDF7;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        color: var(--note-text);
+    }
+
+    .edit-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #E9EDF7;
+    }
+
+    .edit-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin: 0;
+        color: var(--note-text);
+    }
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--note-text);
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .form-control {
+        border-radius: 12px;
+        border: 2px solid #E9EDF7;
+        padding: 10px 14px;
+        font-size: 0.85rem;
+        width: 100%;
+        transition: var(--transition);
+        color: var(--note-text);
+        background: #fff;
+    }
+
+    .form-control:focus {
+        border-color: var(--note-accent);
+        outline: none;
+        box-shadow: 0 4px 12px rgba(67, 24, 255, 0.1);
+    }
+
+    textarea.form-control {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+    .image-preview-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-top: 15px;
+    }
+
+    .preview-item {
+        position: relative;
+        width: 120px;
+        height: 120px;
+        border-radius: 15px;
+        overflow: hidden;
+        border: 2px solid #E9EDF7;
+        flex-shrink: 0;
+    }
+
+    .preview-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .delete-img-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: rgba(255, 70, 70, 0.9);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        transition: var(--transition);
+        opacity: 0;
+    }
+
+    .preview-item:hover .delete-img-btn {
+        opacity: 1;
+    }
+
+    .btn-save {
+        background: var(--note-accent);
+        color: #fff;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: var(--transition);
+        box-shadow: 0 4px 15px rgba(67, 24, 255, 0.3);
+        opacity: 1;
+        position: relative;
+        z-index: 1;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        background: #3311CC;
+        box-shadow: 0 10px 25px rgba(67, 24, 255, 0.4);
+    }
+
+    .btn-cancel {
+        background: #F4F7FE;
+        color: var(--note-text);
+        border: 1px solid #E9EDF7;
+        padding: 12px 30px;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: var(--transition);
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-cancel:hover {
+        background: #E9EDF7;
+    }
+
+    .delete-note-link {
+        color: #FF5B5B;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .delete-note-link:hover { text-decoration: underline; }
+</style>
+
+<div class="edit-container">
+    <div class="glass-card">
+        <header class="edit-header">
+            <h1 class="edit-title">编辑小记</h1>
+            <a href="javascript:void(0)" class="delete-note-link" id="delete-note-btn">
+                <i class="fas fa-trash-alt"></i> 删除小记
+            </a>
+        </header>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next_url|default:'' }}">
+            
+            {% if form.errors %}
+            <div style="background: #FFF5F5; border: 1px solid #FED7D7; color: #C53030; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.85rem;">
+                <ul style="margin: 0; padding-left: 20px;">
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <li><strong>{{ field.label }}:</strong> {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <div class="row g-3">
+                <div class="col-12 form-group">
+                    <label for="{{ form.title.id_for_label }}">标题</label>
+                    {{ form.title }}
+                </div>
+                
+                <div class="col-md-6 form-group">
+                    <label for="{{ form.date.id_for_label }}">日期</label>
+                    {{ form.date }}
+                </div>
+                
+                <div class="col-md-6 form-group">
+                    <label for="{{ form.category.id_for_label }}">分类</label>
+                    {{ form.category }}
+                </div>
+                
+                <div class="col-md-6 form-group" style="display: flex; align-items: flex-end; gap: 10px;">
+                    <span>颜色预览</span>
+                    <div id="colorPreview" style="width: 40px; height: 40px; border-radius: 10px; background-color: #E0E7FF; box-shadow: 0 4px 15px rgba(0,0,0,0.1);"></div>
+                </div>
+                
+                <div class="col-md-6 form-group">
+                    <label for="{{ form.time.id_for_label }}">时间</label>
+                    {{ form.time }}
+                </div>
+                
+                <!-- 隐藏的开始时间和结束时间字段，用于向后兼容 -->
+                <div style="display: none;">
+                    {{ form.start_time }}
+                    {{ form.end_time }}
+                </div>
+                
+                <div class="col-12 form-group">
+                    <label for="{{ form.content.id_for_label }}">内容</label>
+                    {{ form.content }}
+                </div>
+
+                <div class="col-12 form-group">
+                    <label for="fileInput">上传图片</label>
+                    <div style="position: relative; margin-bottom: 10px;">
+                        <input type="file" name="images" multiple class="form-control" id="fileInput" style="padding: 12px 16px; opacity: 0; position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; z-index: 2;">
+                        <div id="uploadArea" style="background: #F4F7FE; border: 2px dashed #E9EDF7; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer; transition: all 0.3s ease;">
+                            <i class="fas fa-cloud-upload-alt" style="font-size: 1.5rem; color: var(--note-accent); margin-bottom: 10px; display: block;"></i>
+                            <p style="margin: 0; font-weight: 700; color: #1B2559; font-size: 0.9rem;">拖拽文件到此处，或点击选择</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 图片预览容器（合并新旧图片） -->
+                    <div class="image-preview-grid" id="imagePreviewGrid">
+                        {% for image in note.images.all %}
+                        <div class="preview-item">
+                            <img src="{{ image.image.url }}" alt="小记图片">
+                            <button type="button" class="delete-img-btn" aria-label="删除图片" onclick="deleteImage({{ image.id }}, this)">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-3 mt-4">
+                <a href="{{ next_url|default:'/notes/' }}" class="btn-cancel">取消</a>
+                <button type="submit" class="btn-save">保存修改</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    async function deleteImage(imageId, btn) {
+        const confirmed = await QConfirm.show({
+            title: '删除图片',
+            message: '确定删除这张图片吗？',
+            type: 'danger',
+            confirmText: '删除',
+            cancelText: '取消'
+        });
+        
+        if (confirmed) {
+            fetch(`/notes/image/${imageId}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    btn.closest('.preview-item').remove();
+                }
+            });
+        }
+    }
+    
+    // 分类到颜色的映射，与模型中的CATEGORY_COLOR_MAP保持一致
+    const categoryColorMap = {
+        'work': '#3498db',
+        'personal': '#05CD99',
+        'education': '#FFB547',
+        'other': '#E0E7FF'
+    };
+    
+    // 将十六进制颜色转换为RGBA格式
+    function hexToRgba(hex, alpha) {
+        // 移除#符号
+        hex = hex.replace(/^#/, '');
+        
+        // 解析颜色值
+        let r, g, b;
+        if (hex.length === 6) {
+            r = parseInt(hex.substring(0, 2), 16);
+            g = parseInt(hex.substring(2, 4), 16);
+            b = parseInt(hex.substring(4, 6), 16);
+        } else if (hex.length === 3) {
+            r = parseInt(hex[0] + hex[0], 16);
+            g = parseInt(hex[1] + hex[1], 16);
+            b = parseInt(hex[2] + hex[2], 16);
+        }
+        
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    
+    // 更新颜色预览和保存按钮颜色
+    function updateColorPreview(category, previewElement) {
+        let color;
+        if (category in categoryColorMap) {
+            color = categoryColorMap[category];
+        } else {
+            color = '#E0E7FF'; // 默认颜色
+        }
+        
+        // 更新颜色预览
+        previewElement.style.backgroundColor = color;
+        
+        // 更新保存按钮的颜色
+        const saveButton = document.querySelector('.btn-save');
+        if (saveButton) {
+            saveButton.style.background = color;
+            saveButton.style.boxShadow = `0 4px 15px ${hexToRgba(color, 0.3)}`;
+        }
+    }
+    
+    // 页面加载时初始化颜色预览
+    document.addEventListener('DOMContentLoaded', function() {
+        const categorySelect = document.getElementById('id_category');
+        const colorPreview = document.getElementById('colorPreview');
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        
+        if (categorySelect && colorPreview) {
+            // 初始化颜色预览
+            updateColorPreview(categorySelect.value, colorPreview);
+            
+            // 添加分类选择变化事件监听器
+            categorySelect.addEventListener('change', function() {
+                updateColorPreview(this.value, colorPreview);
+            });
+        }
+
+        // 绑定删除小记逻辑
+        const deleteNoteBtn = document.getElementById('delete-note-btn');
+        if (deleteNoteBtn) {
+            deleteNoteBtn.onclick = async function() {
+                const confirmed = await QConfirm.show({
+                    title: '删除小记',
+                    message: '确定删除这条小记吗？此操作无法撤销。',
+                    type: 'danger',
+                    confirmText: '确认删除',
+                    cancelText: '取消'
+                });
+                if (confirmed) {
+                    window.location.href = "{% url 'notes:note_delete' note.pk %}";
+                }
+            };
+        }
+        
+        // 添加文件上传区域点击事件
+        if (uploadArea && fileInput) {
+            uploadArea.addEventListener('click', function() {
+                fileInput.click();
+            });
+        }
+        
+        // 添加文件选择变化事件监听器，用于实时预览
+        if (fileInput) {
+            fileInput.addEventListener('change', function(e) {
+                const files = e.target.files;
+                const previewContainer = document.getElementById('imagePreviewGrid');
+                
+                // 注意：这里不再清空，因为要保留已有的图片预览
+                // 但我们只为这次新选中的文件添加预览
+                
+                // 遍历所有选中的文件
+                Array.from(files).forEach(file => {
+                    // 检查文件类型是否为图片
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        
+                        reader.onload = function(event) {
+                            // 创建预览项
+                            const previewItem = document.createElement('div');
+                            previewItem.className = 'preview-item';
+                            
+                            // 创建图片元素
+                            const img = document.createElement('img');
+                            img.src = event.target.result;
+                            img.alt = file.name;
+                            
+                            // 创建删除按钮
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.className = 'delete-img-btn';
+                            deleteBtn.innerHTML = '<i class="fas fa-times"></i>';
+                            deleteBtn.onclick = function() {
+                                previewItem.remove();
+                                // 从文件列表中移除该文件（需要重新构建文件列表）
+                                const dataTransfer = new DataTransfer();
+                                Array.from(fileInput.files).forEach(f => {
+                                    if (f !== file) {
+                                        dataTransfer.items.add(f);
+                                    }
+                                });
+                                fileInput.files = dataTransfer.files;
+                            };
+                            
+                            // 组装预览项
+                            previewItem.appendChild(img);
+                            previewItem.appendChild(deleteBtn);
+                            previewContainer.appendChild(previewItem);
+                        };
+                        
+                        reader.readAsDataURL(file);
+                    }
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

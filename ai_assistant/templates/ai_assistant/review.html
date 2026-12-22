@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}月度复盘 - 向钱看{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'ai_assistant/review.css' %}">
+{% endblock %}
+{% block content %}
+<main class="monthly-review">
+    <h1>{{ month|date:'Y年n月' }}复盘</h1>
+    <p>{{ scope }}</p>
+    <section aria-labelledby="review-overview">
+        <h2 id="review-overview">本月收支</h2>
+        <dl class="review-totals">
+            <div><dt>收入</dt><dd>{{ income.current|floatformat:2 }} 元</dd></div>
+            <div><dt>支出</dt><dd>{{ expense.current|floatformat:2 }} 元</dd></div>
+            <div><dt>结余</dt><dd>{{ balance|floatformat:2 }} 元</dd></div>
+        </dl>
+        <div class="review-scroll">
+            <table>
+                <thead><tr><th scope="col">收支方向</th><th scope="col">上月金额</th><th scope="col">环比差额</th><th scope="col">环比变化</th></tr></thead>
+                <tbody>
+                    {% include 'ai_assistant/review_comparison.html' with label='收入' figures=income only %}
+                    {% include 'ai_assistant/review_comparison.html' with label='支出' figures=expense only %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section aria-labelledby="review-shares">
+        <h2 id="review-shares">类目占比</h2>
+        {% include 'ai_assistant/review_categories.html' with label='支出' figures=expense only %}
+        {% include 'ai_assistant/review_categories.html' with label='收入' figures=income only %}
+    </section>
+    <section aria-labelledby="review-anomalies">
+        <h2 id="review-anomalies">异常支出</h2>
+        <p>对比本月支出与此前三个完整自然月的月均支出；有历史基线的类目达到均值的 {{ threshold }} 倍时提示异常。</p>
+        {% if anomalies %}
+            <ul class="review-findings">
+                {% for row in anomalies %}
+                    <li>
+                        <strong>{{ row.name }}</strong>
+                        <dl><dt>近三月均值</dt><dd>{{ row.average|floatformat:2 }} 元</dd>
+                            <dt>本月值</dt><dd>{{ row.amount|floatformat:2 }} 元</dd>
+                            <dt>倍数</dt><dd>{{ row.multiple|floatformat:2 }} 倍</dd></dl>
+                        <a href="{% url 'ai_assistant:review_records' month|date:'Y-m' row.code %}">查看{{ row.name }}账单</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif comparable and insufficient %}
+            <p>可比较的类目中，本月无异常支出。</p>
+        {% elif status == 'normal' %}
+            <p>本月无异常支出。</p>
+        {% endif %}
+        {% if status == 'insufficient' and not insufficient %}
+            <p>近三个月无可比较支出，历史数据不足。</p>
+        {% endif %}
+        {% if insufficient %}
+            <p>以下类目近三个月无可比较支出，历史数据不足：{% for row in insufficient %}{{ row.name }}{% if not forloop.last %}、{% endif %}{% endfor %}。</p>
+        {% endif %}
+    </section>
+    {% if anomalies %}
+        <section aria-labelledby="review-suggestions">
+            <h2 id="review-suggestions">复盘建议</h2>
+            <ul>
+                {% for row in anomalies %}
+                    <li>本月{{ row.name }}共 {{ row.count }} 笔，合计 {{ row.amount|floatformat:2 }} 元。建议先<a href="{% url 'ai_assistant:review_records' month|date:'Y-m' row.code %}">核对这些账单</a>，再判断下月是否需要调整这类支出。</li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {% if can_explain %}
+        <section aria-labelledby="review-explanation">
+            <h2 id="review-explanation">AI 解读</h2>
+            {% if explanation %}<p>{{ explanation }}</p>{% endif %}
+            {% if explanation_unavailable %}<p role="status">AI 解读暂不可用，仍可查看本月统计、异常依据与关联账单。</p>{% endif %}
+            <form method="post" action="{% url 'ai_assistant:review' %}">
+                {% csrf_token %}<button type="submit" class="btn btn-primary">生成复盘解读</button>
+            </form>
+        </section>
+    {% endif %}
+</main>
+{% endblock %}

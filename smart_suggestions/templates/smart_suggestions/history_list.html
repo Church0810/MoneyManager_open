@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}建议历史 - 向钱看{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'smart_suggestions/workspace.css' %}">{% endblock %}
+{% block content %}
+<div class="sw-page"><header class="sw-heading"><div><h1>建议历史</h1><p>查看已保存的财务建议。</p></div><a class="sw-button" href="{% url 'smart_suggestions:suggestion_list' %}">返回财务建议</a></header>
+<section class="sw-panel" aria-label="历史报告">
+    {% if error %}<p class="sw-notice" role="alert">{{ error }}</p>{% endif %}
+    <div class="sw-line"><h2>已保存的报告</h2>{% if page %}<nav class="sw-actions" aria-label="历史排序"><a class="sw-link" href="?sort=newest"{% if not oldest %} aria-current="true"{% endif %}>最近更新</a><a class="sw-link" href="?sort=oldest"{% if oldest %} aria-current="true"{% endif %}>最早生成</a></nav>{% endif %}</div>
+    <ul class="sw-history">{% for conversation in page %}<li><a href="{% url 'smart_suggestions:suggestion_list' %}?conv_id={{ conversation.pk }}#suggestion-report"><span>{{ conversation.title }}</span><small>{{ conversation.created_at|date:'Y-m-d H:i' }}</small></a></li>{% empty %}<li class="sw-muted">暂无历史报告。</li>{% endfor %}</ul>
+    {% if page.has_other_pages %}<nav class="sw-actions" aria-label="历史分页">{% if page.has_previous %}<a class="sw-link" href="?page={{ page.previous_page_number }}&amp;sort={% if oldest %}oldest{% else %}newest{% endif %}">上一页</a>{% endif %}<span>第 {{ page.number }} / {{ page.paginator.num_pages }} 页</span>{% if page.has_next %}<a class="sw-link" href="?page={{ page.next_page_number }}&amp;sort={% if oldest %}oldest{% else %}newest{% endif %}">下一页</a>{% endif %}</nav>{% endif %}
+</section></div>
+{% endblock %}
